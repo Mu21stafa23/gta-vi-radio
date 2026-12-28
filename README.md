@@ -4,7 +4,7 @@ A fan-made, open-source web radio player for **Grand Theft Auto VI** stations �
 
 مشغّل راديو ويب مفتوح المصدر من صنع المعجبين لمحطات **GTA VI** — اسمع بالعربي أو الإنجليزي، غيّر الأغاني بحرية، واركب في وضع القيادة.
 
-**▶ Live / جرّبه أونلاين: https://gta-vi-radio-murex.vercel.app**
+**▶ Live / جرّبه أونلاين: https://gtavi-radio.vercel.app**
 
 ## Features / المميزات
 
