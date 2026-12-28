@@ -1,6 +1,6 @@
 # GTA VI Radio — راديو ليونيدا 📻🌴
 
-A fan-made, open-source web radio player for **Grand Theft Auto VI** stations — listen in Arabic or English, change songs freely, and ride along in Driving Mode.
+ open-source web radio player for **Grand Theft Auto VI** stations — listen in Arabic or English, change songs freely, and ride along in Driving Mode.
 
 مشغّل راديو ويب مفتوح المصدر من صنع المعجبين لمحطات **GTA VI** — اسمع بالعربي أو الإنجليزي، غيّر الأغاني بحرية، واركب في وضع القيادة.
 
