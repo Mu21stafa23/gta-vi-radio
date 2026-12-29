@@ -292,6 +292,13 @@ img.now-art,img.songs-art,img.drive-art{object-fit:cover;overflow:hidden;color:t
 .mine-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .mine-actions .btn{flex:1;min-height:50px;font-size:.92rem}
 #ytImportHolder{position:fixed;left:-20px;bottom:-20px;width:2px;height:2px;opacity:0;pointer-events:none}
+.dest-row{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.dest-btn{flex:1 1 150px;min-height:56px;font-weight:700;font-size:.94rem;line-height:1.4;padding:10px 8px}
+.dest-btn[aria-pressed="true"]{background:linear-gradient(92deg,var(--pink),var(--orange));border:0;color:#fff;box-shadow:0 6px 22px rgba(255,46,136,.35)}
+.added-item{padding:8px 10px}
+.added-play{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;font-family:inherit;font-size:.95rem;cursor:pointer;text-align:start;padding:4px}
+.added-play .ttl{flex:1;min-width:0;overflow-wrap:anywhere}
+.added-play .src{color:var(--faint);font-size:.8rem;display:block}
 </style>
 </head>
 <body>
@@ -445,7 +452,13 @@ img.now-art,img.songs-art,img.drive-art{object-fit:cover;overflow:hidden;color:t
 <div class="overlay" id="addOverlay" role="dialog" aria-modal="true" aria-label="أضف أغنية وأغانيّ">
   <div class="sheet">
     <div class="sheet-head"><h2 id="addTitle2">➕ أضف أغنية من YouTube</h2><button class="btn" data-close="addOverlay" type="button"><span class="close-label">إغلاق</span> ✕</button></div>
-    <p class="sheet-sub" id="addSub">ابحث باسم الأغنية أو الفنان، أو الصق رابط YouTube (أغنية أو Shorts أو قائمة تشغيل كاملة) أو Spotify. اللي تضيفه بيتحفظ في «أغانيّ» على جهازك وبيشتغل كاملًا بـ ⏮ ⏭ وعشوائي، حتى في الخلفية.</p>
+    <p class="sheet-sub" id="addSub">ابحث باسم الأغنية أو الفنان، أو الصق رابط YouTube (أغنية أو Shorts أو قائمة تشغيل كاملة) أو Spotify. اختر الأغنية تروح فين: المحطة الحالية أو «أغانيّ» — وتشتغل على طول كاملة بـ ⏮ ⏭ وعشوائي، حتى في الخلفية.</p>
+    <p class="controls-label" id="destLabel">أضف إلى:</p>
+    <div class="dest-row" role="group" aria-label="أضف إلى">
+      <button class="btn dest-btn" id="destStationBtn" type="button" aria-pressed="true">📻 <span id="destStationLabel">المحطة الحالية: Cocoteo FM</span> (<span id="destStationCount">0</span>)</button>
+      <button class="btn dest-btn" id="destMineBtn" type="button" aria-pressed="false">🎧 <span id="destMineLabel">أغانيّ</span> (<span id="destMineCount">0</span>)</button>
+    </div>
+    <p class="hint" id="destHint" style="color:var(--faint);font-size:.85rem;line-height:1.7;margin:0 0 12px"></p>
     <div class="form" style="margin-bottom:14px">
       <div>
         <label for="searchInput" id="searchLabel">🔍 ابحث عن أغنية في YouTube</label>
@@ -608,7 +621,28 @@ function applyLoopSetting(){if(playerReady)try{player.setLoop(repeatAll)}catch(e
 function schedulePlayRetries(){[600,1600].forEach(function(ms){setTimeout(tryResumePlayback,ms)})}
 var mySongs=[], storageOk=true;
 try{var raw=localStorage.getItem("gtaViMySongs"); if(raw){var parsedMine=JSON.parse(raw); if(Array.isArray(parsedMine))mySongs=parsedMine.filter(function(x){return x&&x.id&&x.title&&(x.src==="youtube"||x.src==="spotify")});}}catch(e){storageOk=false}
-function saveMine(){mineShufflePlayed={};try{localStorage.setItem("gtaViMySongs",JSON.stringify(mySongs));storageOk=true}catch(e){storageOk=false} updateStorageNote();}
+function cleanSong(x){return{src:x.src,kind:x.kind,id:x.id,title:x.title,author:x.author||"",thumb:x.thumb||"",start:x.start||0}}
+function saveMine(){mineShufflePlayed={};try{localStorage.setItem("gtaViMySongs",JSON.stringify(mySongs.map(cleanSong)));storageOk=true}catch(e){storageOk=false} updateStorageNote();}
+/* Songs the user added to a station: {stationName:[song,...]}, saved per station
+   on this device and part of that station's queue. */
+var stationAdds={}, stationQueueVer={}, addDest="station";
+try{var rawSt=localStorage.getItem("gtaViStationSongs");
+  if(rawSt){var parsedSt=JSON.parse(rawSt);
+    if(parsedSt&&typeof parsedSt==="object")Object.keys(parsedSt).forEach(function(k){
+      if(STATIONS.some(function(st){return st.name===k})&&Array.isArray(parsedSt[k]))
+        stationAdds[k]=parsedSt[k].filter(function(x){return x&&x.id&&x.title&&x.src==="youtube"&&x.kind==="video"});
+    });}}catch(e){storageOk=false}
+function stationAdded(st){return stationAdds[(st||current).name]||[]}
+function saveStationAdds(){
+  try{var out={};Object.keys(stationAdds).forEach(function(k){if(stationAdds[k].length)out[k]=stationAdds[k].map(cleanSong)});
+    localStorage.setItem("gtaViStationSongs",JSON.stringify(out));storageOk=true}catch(e){storageOk=false}
+  updateStorageNote();
+}
+function bumpStationQueue(st){var n=(st||current).name;stationQueueVer[n]=(stationQueueVer[n]||0)+1}
+function stationLoadedKey(st){var n=(st||current).name;return "station:"+n+":"+(stationQueueVer[n]||0)}
+function nativePlayable(st){return stationSongs(st||current).filter(function(x){return x[1]})}
+function findStationAdded(st,id){var a=stationAdded(st);for(var i=0;i<a.length;i++)if(a[i].id===id)return i;return -1}
+function findNativePlayIdx(st,id){var a=nativePlayable(st);for(var i=0;i<a.length;i++)if(a[i][1]===id)return i;return -1}
 function $(id){return document.getElementById(id)}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function initials(name){var w=name.replace(/[^A-Za-z0-9 ]/g," ").split(/\s+/).filter(Boolean).filter(function(x){return x.toUpperCase()!=="THE"&&x.toUpperCase()!=="OF"&&!/^[0-9]+$/.test(x)});if(w.length===1)return w[0].slice(0,2).toUpperCase();return (w.slice(0,2).map(function(x){return x[0].toUpperCase()}).join("")||"FM")}
@@ -665,6 +699,7 @@ function updateMediaMetadata(force){
     var parts=title.split(" — ");
     var artist=(parts.length>1)?parts[parts.length-1]:"";
     if(!artist&&playingMine&&mineIndex>=0&&mySongs[mineIndex])artist=mySongs[mineIndex].author||"";
+    if(!artist&&!playingMine){var actx2=currentAddedContext();if(actx2)artist=actx2.song.author||""}
     if(!artist)artist=playingMine?(lang==="en"?"My Songs":"أغانيّ"):current.name;
     var album=playingMine?"GTA VI Radio":(current.name+" · GTA VI Radio");
     var art=currentArtwork();
@@ -692,26 +727,32 @@ function setSongTitle(t){currentSongTitle=t;$("nowSongTitle").textContent=t;var 
   updateMediaMetadata(false);}
 function setPlayIcon(icon){$("playBtn").textContent=icon;var d=$("drivePlayBtn");if(d)d.textContent=icon}
 function stationSongs(s){return s.songs||[]}
-function playableSongs(s){return stationSongs(s).filter(function(x){return x[1]})}
-function isPartial(s){return playableSongs(s).length<(s.total||stationSongs(s).length)}
+function playableSongs(s){
+  var rows=nativePlayable(s).slice();
+  stationAdded(s).forEach(function(x,i){var r=[x.title,x.id];r.added=true;r.addedIndex=i;r.author=x.author||"";rows.push(r)});
+  return rows;
+}
+function isPartial(s){return nativePlayable(s).length<(s.total||stationSongs(s).length)}
 function listNoteText(s){
-  var p=playableSongs(s).length,total=s.total||stationSongs(s).length;
+  var added=stationAdded(s).length;
+  var p=playableSongs(s).length,total=(s.total||stationSongs(s).length)+added;
+  var addedNote=added?(lang==="en"?" + "+added+" added by you in this station's list.":" + "+added+" مضافة بواسطتك في قائمة المحطة."):"";
   if(s.talk){
-    return lang==="en"
+    return (lang==="en"
       ? "🎙 Full talk broadcast: "+(s.radioChapters||[]).length+" segments · "+fmt(s.durationSec||0)+" — ⏮ ⏭ jump between segments, or open the segment list and pick one."
-      : "🎙 بث حواري كامل: "+(s.radioChapters||[]).length+" جزء · المدة "+fmt(s.durationSec||0)+" — ⏮ ⏭ بيتنقلوا بين الأجزاء، أو افتح قائمة الأجزاء واختار أي جزء.";
+      : "🎙 بث حواري كامل: "+(s.radioChapters||[]).length+" جزء · المدة "+fmt(s.durationSec||0)+" — ⏮ ⏭ بيتنقلوا بين الأجزاء، أو افتح قائمة الأجزاء واختار أي جزء.")+addedNote;
   }
   if(s.gameSongs){
-    return lang==="en"
+    return (lang==="en"
       ? "🎮 "+p+" of "+total+" game songs in full — additional songs, missions & cutscenes, trailers and the album. ⏮ ⏭ or pick from the list, grouped by category."
-      : "🎮 "+p+" من "+total+" أغنية من اللعبة كاملة — أغاني إضافية ومهمات ومشاهد وتريلرات وألبوم. غيّر بـ ⏮ ⏭ أو اختار من القائمة، متقسمة حسب النوع.";
+      : "🎮 "+p+" من "+total+" أغنية من اللعبة كاملة — أغاني إضافية ومهمات ومشاهد وتريلرات وألبوم. غيّر بـ ⏮ ⏭ أو اختار من القائمة، متقسمة حسب النوع.")+addedNote;
   }
   if(lang==="en"){
-    if(isPartial(s))return "⚠ Partial list: "+p+" of "+total+" songs play in full here. The rest have no embeddable standalone upload on YouTube (copyright / region / private, or a talk segment that was never released as a song) — the full tracklist is in the station's Spotify playlist below. Change between these with ⏮ ⏭ or from the list.";
-    return "✓ "+p+" full songs in this list — ⏭ next song, ⏮ previous song, or open the song list and pick any song yourself.";
+    if(isPartial(s))return "⚠ Partial list: "+p+" of "+total+" songs play in full here. The rest have no embeddable standalone upload on YouTube (copyright / region / private, or a talk segment that was never released as a song) — the full tracklist is in the station's Spotify playlist below. Change between these with ⏮ ⏭ or from the list."+addedNote;
+    return "✓ "+p+" full songs in this list — ⏭ next song, ⏮ previous song, or open the song list and pick any song yourself."+addedNote;
   }
-  if(isPartial(s))return "⚠ قائمة جزئية: "+p+" من "+total+" أغنية بتشتغل كاملة هنا. اللي لسه ناقص ملوش نسخة مستقلة قابلة للتضمين على YouTube (حقوق نشر / منطقة / خاص، أو مقطع حواري مش أغنية منشورة) — القائمة الكاملة في قائمة Spotify بتاعة المحطة تحت. اللي هنا تقدر تغيّر بينها كلها بـ ⏮ ⏭ أو من القائمة.";
-  return "✓ "+p+" أغنية كاملة في القائمة — ⏭ للأغنية اللي بعدها، ⏮ للي قبلها، أو افتح «قائمة الأغاني» واختار أي أغنية بنفسك.";
+  if(isPartial(s))return "⚠ قائمة جزئية: "+p+" من "+total+" أغنية بتشتغل كاملة هنا. اللي لسه ناقص ملوش نسخة مستقلة قابلة للتضمين على YouTube (حقوق نشر / منطقة / خاص، أو مقطع حواري مش أغنية منشورة) — القائمة الكاملة في قائمة Spotify بتاعة المحطة تحت. اللي هنا تقدر تغيّر بينها كلها بـ ⏮ ⏭ أو من القائمة."+addedNote;
+  return "✓ "+p+" أغنية كاملة في القائمة — ⏭ للأغنية اللي بعدها، ⏮ للي قبلها، أو افتح «قائمة الأغاني» واختار أي أغنية بنفسك."+addedNote;
 }
 
 /* ---------- YouTube player ---------- */
@@ -720,9 +761,50 @@ window.onYouTubeIframeAPIReady=function(){
   if(pendingPlayerCbs.length)ensurePlayer(function(){});
   if($("driving").classList.contains("open")&&!driveVideoPlaying&&typeof startDriveVideo==="function")startDriveVideo();
 };
+/* If a play request does not actually start (autoplay policy, slow player),
+   say so plainly and point at the big ▶ instead of claiming it is playing. */
+var playReqToken=0;
+function armPlayWatchdog(retry){
+  var tok=retry?playReqToken:++playReqToken;
+  setTimeout(function(){
+    if(tok!==playReqToken||!wantPlaying||userPaused||mode==="spotify")return;
+    if(!playerReady){
+      if(!retry){armPlayWatchdog(true);return}
+      setPlayIcon("▶");toast(t("tapPlayRetry"));return}
+    try{var ps=player.getPlayerState();
+      if(ps===2||ps===5||ps===-1){
+        try{player.playVideo()}catch(e){}
+        setTimeout(function(){
+          if(tok!==playReqToken||!wantPlaying||userPaused||mode==="spotify"||!playerReady)return;
+          try{var ps2=player.getPlayerState();
+            if(ps2===2||ps2===5||ps2===-1){setPlayIcon("▶");toast(t("tapPlayRetry"))}}catch(e){}
+        },900);
+      }}catch(e){}
+  },2400);
+}
+function requestPlayNow(){
+  if(playerReady)try{player.playVideo()}catch(e){}
+  schedulePlayRetries();armPlayWatchdog();
+}
+/* Create/unlock the player inside the tap gesture, before any async work,
+   so the song that follows is allowed to start with sound. */
+function primePlayer(){
+  if(playerReady){if(wantPlaying&&!userPaused)try{player.playVideo()}catch(e){}}
+  else ensurePlayer(function(){});
+}
 function playQueuedNext(){
   if(!queueNext)return false;
-  var q=queueNext;queueNext=null;playMineSong(q);
+  var q=queueNext;queueNext=null;
+  if(q._dest==="station"){
+    var st=STATIONS.filter(function(x){return x.name===q._station})[0];
+    if(st){
+      if(st!==current||playingMine){current=st;playingMine=false;mineIndex=-1;currentChapter=-1;
+        renderStationHeader(st);syncStationChrome();syncDestUI()}
+      var pi=-1,list=playableSongs(current);
+      for(var i=0;i<list.length;i++)if(list[i][1]===q.id){pi=i;break}
+      if(pi>=0)playSongAt(pi);
+    }
+  }else playMineSong(q);
   toast(t("nowQueued")+q.title);updatePlaybackState();return true;
 }
 /* A song the user queued with "play after current" starts when the current
@@ -748,7 +830,7 @@ function restartQueue(attempt){
   if(mode==="yt"){
     var list=playableSongs(current);if(!list.length)return;
     if(shuffle&&list.length>1){loadStationPlaylist(advanceIndex(currentPlayIdx,list.length,1,true));schedulePlayRetries();return}
-    if(attempt>0||loadedKey!=="station:"+current.name)loadStationPlaylist(0);
+    if(attempt>0||loadedKey!==stationLoadedKey())loadStationPlaylist(0);
     else{
       try{player.playVideoAt(0);player.playVideo()}catch(e){loadStationPlaylist(0)}
       currentPlayIdx=0;setSongTitle(list[0][0]);markActiveSong();
@@ -768,7 +850,8 @@ function handleQueueEnded(){
     var list=playableSongs(current),pi=-1;
     try{pi=player.getPlaylistIndex()}catch(e){}
     if(pi>=0&&pi<list.length-1){
-      setTimeout(function(){try{if(player.getPlayerState()===YT.PlayerState.ENDED)player.nextVideo()}catch(e){}},900);
+      if(loadedKey!==stationLoadedKey()){loadStationPlaylist(pi+1);schedulePlayRetries();return}
+      setTimeout(function(){try{if(player.getPlayerState()===YT.PlayerState.ENDED){player.nextVideo();player.playVideo()}}catch(e){}},900);
       return;
     }
   }
@@ -828,37 +911,43 @@ function ensurePlayer(cb){
     events:{onReady:function(){playerReady=true;playerCreating=false;var cbs=pendingPlayerCbs;pendingPlayerCbs=[];cbs.forEach(function(f){f()})},
       onStateChange:function(e){
         setPlayIcon((e.data===YT.PlayerState.PLAYING)?"⏸":"▶");
-        if(e.data===YT.PlayerState.PLAYING){consecutiveErrors=0;wantPlaying=true;userPaused=false;bgResumeTries=0;endedRetries=0;endedFirstSeen=0;applyLoopSetting()}
+        if(e.data===YT.PlayerState.PLAYING){consecutiveErrors=0;wantPlaying=true;userPaused=false;bgResumeTries=0;endedRetries=0;endedFirstSeen=0;applyLoopSetting();
+          var actx=currentAddedContext();if(actx){actx.song._altAttempts=0;actx.song._altBusy=false}}
         if(e.data===YT.PlayerState.PAUSED&&document.hidden&&wantPlaying&&!userPaused)scheduleBgResume();
         if(e.data===YT.PlayerState.ENDED)handleQueueEnded();
         updateNowSong();updatePlaybackState();
       },
-      onError:function(){
+      onError:function(e){
         if(mode==="radio"&&current.radioBackup&&backupTriedFor!==current.name){
           backupTriedFor=current.name;
-          player.loadVideoById(current.radioBackup);loadedKey="radio:"+current.name;startPoll();updateNowSong();return;
+          player.loadVideoById(current.radioBackup);loadedKey="radio:"+current.name;startPoll();updateNowSong();requestPlayNow();return;
         }
-        if(playingMine&&started&&mySongs[mineIndex]&&mySongs[mineIndex].src==="youtube"&&mySongs[mineIndex].kind!=="playlist"){
+        /* A song the user added never dead-ends: find a working version of
+           the same song automatically and play that instead. */
+        var actx=currentAddedContext();
+        if(actx&&started&&mode!=="spotify"){tryAlternativeVersion(actx);return}
+        if(playingMine&&started){
           if(mySongs.length>1&&consecutiveErrors<mySongs.length){
             consecutiveErrors++;toast(t("songSkipped"));stepMine(1,true);return;
           }
-          wantPlaying=false;setPlayIcon("\u25B6");toast(t("songUnavailable"));return;
+          wantPlaying=false;setPlayIcon("▶");toast(t("savedTapRetry"));return;
         }
         if(mode==="yt"&&!playingMine&&started){
           var list=playableSongs(current);
           if(list.length&&consecutiveErrors<list.length){
             consecutiveErrors++;if(consecutiveErrors===1)toast(t("songSkipped"));
             var pi=-1;try{pi=player.getPlaylistIndex()}catch(err){}
-            if(pi<0)pi=currentPlayIdx;
-            if(pi+1>=list.length&&!repeatAll){stopAtQueueEnd();toast(t("songUnavailable"));return}
+            if(pi<0||loadedKey!==stationLoadedKey())pi=currentPlayIdx;
+            if(pi+1>=list.length&&!repeatAll){stopAtQueueEnd();return}
             var nxt=wrapIndex(pi+1,list.length);
-            try{player.playVideoAt(nxt);player.playVideo()}catch(err){try{player.nextVideo()}catch(e2){}}
-            currentPlayIdx=nxt;setSongTitle(list[nxt][0]);markActiveSong();
+            if(loadedKey!==stationLoadedKey())loadStationPlaylist(nxt);
+            else{try{player.playVideoAt(nxt);player.playVideo()}catch(err){try{player.nextVideo()}catch(e2){}}
+              currentPlayIdx=nxt;setSongTitle(list[nxt][0]);markActiveSong();requestPlayNow()}
             setTimeout(updateNowSong,700);return;
           }
-          stopAtQueueEnd();toast(t("songUnavailable"));return;
+          stopAtQueueEnd();return;
         }
-        toast(t("songUnavailable"))}}});
+        toast(t("savedTapRetry"))}}});
 }
 function tryResumePlayback(){
   if(!wantPlaying||userPaused||!playerReady||mode==="spotify")return;
@@ -894,9 +983,10 @@ function loadStationPlaylist(index){
   if(!ids.length){showSpotify(current.spotify,"playlist");return}
   index=Math.max(0,Math.min(index||0,ids.length-1));
   player.loadPlaylist(ids,index,0);
-  loadedKey="station:"+current.name;currentPlayIdx=index;
+  loadedKey=stationLoadedKey();currentPlayIdx=index;
+  try{player.playVideo()}catch(e){}
   setTimeout(function(){applyLoopSetting();if(shuffle)try{player.setShuffle(true)}catch(e){}},700);
-  setSongTitle(playableSongs(current)[index][0]);startPoll();
+  setSongTitle(playableSongs(current)[index][0]);markActiveSong();startPoll();requestPlayNow();
 }
 function loadCurrent(autoplay,index){
   started=true;wantPlaying=autoplay!==false;if(wantPlaying)userPaused=false;
@@ -1025,6 +1115,10 @@ function updateNowSong(){
     }
     var pi=(player.getPlaylistIndex)?player.getPlaylistIndex():-1;
     var list=playableSongs(current);
+    if(loadedKey!==stationLoadedKey()){
+      if(currentPlayIdx>=0&&list[currentPlayIdx])setSongTitle(list[currentPlayIdx][0]);
+      return;
+    }
     if(pi>=0&&list[pi]){if(pi!==currentPlayIdx){
       if(currentPlayIdx>=0&&maybePlayQueuedOnAdvance())return;
       currentPlayIdx=pi;markActiveSong()}setSongTitle(list[pi][0])}
@@ -1047,7 +1141,7 @@ function selectStation(s,autoplay){
   else if(mode==="spotify"&&!s.spotify)mode="yt";
   if(!s.talk&&!playableSongs(s).length)mode="spotify";
   renderStationHeader(s);
-  syncStationChrome();
+  syncStationChrome();syncDestUI();
   syncModeButtons();renderStations($("stationSearch").value||"");
   $("prevSongBtn").disabled=$("nextSongBtn").disabled=false;
   setSongTitle(t("pressPlayHint"));
@@ -1093,8 +1187,8 @@ function seekChapter(idx){
   ensurePlayer(function(){player.seekTo(ch[idx][0]+0.5,true);player.playVideo();currentChapter=idx;setSongTitle(chapterTitle(ch[idx],idx));markActiveSong()});
 }
 function ensureStationLoaded(cb){
-  if(loadedKey==="station:"+current.name&&playerReady){cb();return}
-  loadCurrent(true,0);
+  if(loadedKey===stationLoadedKey()&&playerReady){cb();return}
+  loadCurrent(true,Math.max(0,currentPlayIdx));
   ensurePlayer(function(){setTimeout(function(){if(playerReady)cb()},600)});
 }
 function nextSong(){
@@ -1114,7 +1208,7 @@ function nextSong(){
   ensureStationLoaded(function(){
     /* Manual next wraps past the last song even with repeat off:
        borrow the player's loop for this one step, then restore it. */
-    try{player.setLoop(true);player.nextVideo()}catch(e){}
+    try{player.setLoop(true);player.nextVideo();player.playVideo()}catch(e){} requestPlayNow();
     setTimeout(function(){applyLoopSetting();updateNowSong()},900);
   });
 }
@@ -1132,20 +1226,31 @@ function prevSong(){
     if(idx>=0&&t-activeChapters()[idx][0]>4)seekChapter(idx);else seekChapter(idx-1);
   });return}
   ensureStationLoaded(function(){
-    try{player.setLoop(true);player.previousVideo()}catch(e){}
+    try{player.setLoop(true);player.previousVideo();player.playVideo()}catch(e){} requestPlayNow();
     setTimeout(function(){applyLoopSetting();updateNowSong()},900);
   });
 }
-function playSongAt(playIdx){
-  /* playIdx = index inside playableSongs(current) */
-  mode="yt";playingMine=false;wantPlaying=true;userPaused=false;manualChangeAt=Date.now();syncModeButtons();started=true;$("cover").style.display="none";
-  hideSpotify();$("ytHolder").style.display="block";
+function playSongAt(playIdx,keepScroll){
+  /* playIdx = index inside playableSongs(current) — native songs first,
+     then the songs added to this station. */
+  var wasMine=playingMine;
+  mode="yt";playingMine=false;mineIndex=-1;wantPlaying=true;userPaused=false;manualChangeAt=Date.now();
+  started=true;$("cover").style.display="none";
+  if(wasMine){renderStationHeader(current);syncStationChrome();syncDestUI()}
+  syncModeButtons();
+  hideSpotify();$("ytHolder").style.display="block";armPlayWatchdog();
+  var list=playableSongs(current);
+  if(list[playIdx]){currentPlayIdx=playIdx;setSongTitle(list[playIdx][0]);markActiveSong()}
   ensurePlayer(function(){
-    if(loadedKey==="station:"+current.name){player.playVideoAt(playIdx);currentPlayIdx=playIdx;
-      setSongTitle(playableSongs(current)[playIdx][0]);markActiveSong();}
+    if(loadedKey===stationLoadedKey()&&playerReady){
+      try{player.playVideoAt(playIdx);player.playVideo()}catch(e){loadStationPlaylist(playIdx);return}
+      currentPlayIdx=playIdx;
+      if(playableSongs(current)[playIdx])setSongTitle(playableSongs(current)[playIdx][0]);
+      markActiveSong();requestPlayNow();
+    }
     else loadStationPlaylist(playIdx);
   });
-  window.scrollTo({top:0,behavior:"smooth"});
+  if(!keepScroll)window.scrollTo({top:0,behavior:"smooth"});
 }
 function togglePlay(){
   if(!started){loadCurrent(true);return}
@@ -1160,7 +1265,7 @@ function togglePlay(){
   ensurePlayer(function(){
     var st=player.getPlayerState();
     if(st===YT.PlayerState.PLAYING){userPaused=true;wantPlaying=false;player.pauseVideo()}
-    else{userPaused=false;wantPlaying=true;player.playVideo()}
+    else{userPaused=false;wantPlaying=true;player.playVideo();armPlayWatchdog()}
     setTimeout(updatePlaybackState,300);
   });
 }
@@ -1203,8 +1308,8 @@ function renderStations(q){
   STATIONS.filter(function(s){return !q||(s.name+" "+(s.nameAr||"")+" "+s.genre+" "+(GENRE_EN[s.name]||"")+" "+s.hosts+" "+(s.hostsEn||"")).toLowerCase().indexOf(q)>-1}).forEach(function(s){
     var b=document.createElement("button");b.type="button";
     b.className="st-item"+(s===current&&!playingMine?" active":"");
-    var meta=s.talk?("🎙 "+talkMeta(s)):
-      (playableSongs(s).length+" "+t("fullSongs")+(isPartial(s)?" · "+t("partialOf")+" "+(s.total||stationSongs(s).length):""));
+    var meta=s.talk?("🎙 "+talkMeta(s)+(stationAdded(s).length?" · +"+stationAdded(s).length+" "+t("addedByYou"):"")):
+      (playableSongs(s).length+" "+t("fullSongs")+(isPartial(s)?" · "+t("partialOf")+" "+((s.total||stationSongs(s).length)+stationAdded(s).length):"")+(stationAdded(s).length?" · +"+stationAdded(s).length+" "+t("addedByYou"):""));
     b.innerHTML=artHtml(s,"st-art")+'<span class="st-meta"><span class="nm">'+esc(displayName(s))+'</span><span class="gn">'+esc(genreOf(s))+'</span><span class="gn meta">'+esc(meta)+'</span></span>';
     b.addEventListener("click",function(){closeOverlay("stationsOverlay");selectStation(s,true);window.scrollTo({top:0,behavior:"smooth"})});
     g.appendChild(b);
@@ -1225,6 +1330,53 @@ function chapterTitle(ch,i){
   return t("partWord")+" "+i+" — "+displayName(current);
 }
 function catLabelGame(c){return t(c==="add"?"catAdd":c==="mission"?"catMission":c==="trailer"?"catTrailer":"catAlbum")}
+/* Songs added to the current station, shown in its list and queue. */
+function appendAddedRows(list,q){
+  var added=stationAdded(current);if(!added.length)return 0;
+  var base=nativePlayable(current).length,shown=0;
+  var rows=[];
+  added.forEach(function(song,i){
+    if(q&&(song.title+" "+(song.author||"")).toLowerCase().indexOf(q)<0)return;
+    rows.push([song,i]);
+  });
+  if(!rows.length)return 0;
+  var h=document.createElement("p");h.className="controls-label";
+  h.textContent="➕ "+t("addedByYou")+" ("+added.length+") — "+displayName(current);
+  list.appendChild(h);
+  rows.forEach(function(pair){
+    var song=pair[0],i=pair[1],pi=base+i;shown++;
+    var row=document.createElement("div");row.className="song-item added-item";
+    row.setAttribute("data-playidx",pi);
+    var play=document.createElement("button");play.type="button";play.className="added-play";
+    play.innerHTML='<img class="mine-thumb" src="https://i.ytimg.com/vi/'+esc(song.id)+'/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">'+
+      '<span class="ttl" dir="auto">'+esc(song.title)+'<span class="src">'+
+      esc(t("addedByYou")+(song.author?" · "+song.author:"")+" · YouTube · "+t("full"))+'</span></span><span aria-hidden="true">▶</span>';
+    play.setAttribute("aria-label",t("play")+" "+song.title);
+    play.addEventListener("click",function(){closeOverlay("songsOverlay");playSongAt(pi)});
+    var del=document.createElement("button");del.type="button";del.className="icon-btn danger";
+    del.textContent=t("del");del.setAttribute("aria-label",t("del")+" "+song.title);
+    del.addEventListener("click",function(){deleteStationAdded(i)});
+    row.appendChild(play);row.appendChild(del);list.appendChild(row);
+  });
+  return shown;
+}
+function deleteStationAdded(i){
+  var added=stationAdded(current);if(i<0||i>=added.length)return;
+  var removed=added[i],base=nativePlayable(current).length,pi=base+i;
+  var wasPlayingThis=started&&!playingMine&&mode==="yt"&&currentPlayIdx===pi;
+  added.splice(i,1);bumpStationQueue(current);saveStationAdds();
+  if(queueNext&&queueNext._dest==="station"&&queueNext._station===current.name&&queueNext.id===removed.id)queueNext=null;
+  if(!playingMine)renderStationHeader(current);
+  renderSongList();renderStations($("stationSearch").value||"");renderStationPosters();syncDestUI();
+  toast(t("deletedStationToast"));
+  if(wasPlayingThis){
+    var queue=playableSongs(current);
+    if(queue.length)playSongAt(Math.min(pi,queue.length-1),true);
+    else{wantPlaying=false;loadedKey="";currentPlayIdx=-1;setPlayIcon("▶");setSongTitle(t("pressPlayHint"))}
+  }else if(started&&!playingMine&&mode==="yt"&&currentPlayIdx>pi){
+    currentPlayIdx--;markActiveSong();
+  }
+}
 function renderSongList(){
   var list=$("songList");list.innerHTML="";
   (function(){var img=$("songsArt"),fb=$("songsArtFallback"),nm=$("songsStationName");
@@ -1257,11 +1409,12 @@ function renderSongList(){
       var el=songItem(i,chapterTitle(ch,i),fmt(ch[0]),function(){closeOverlay("songsOverlay");seekChapter(i);window.scrollTo({top:0,behavior:"smooth"})});
       el.setAttribute("data-chapteridx",i);list.appendChild(el);
     });
+    appendAddedRows(list,q);
     if(!list.children.length)list.innerHTML='<div class="empty">'+t("noSongFound")+'</div>';
     markActiveSong();return;
   }
-  var total=current.total||stationSongs(current).length;
-  $("songsSub").textContent=displayName(current)+" — "+listNoteText(current)+" "+t("tapSongPlay");
+  var total=(current.total||stationSongs(current).length)+stationAdded(current).length;
+  $("songsSub").textContent=displayName(current)+" ("+playableSongs(current).length+"/"+total+") — "+listNoteText(current)+" "+t("tapSongPlay");
   var playIdx=-1,shown=0,lastCat="";
   stationSongs(current).forEach(function(song,i){
     var available=!!song[1];if(available)playIdx++;
@@ -1287,6 +1440,7 @@ function renderSongList(){
       list.appendChild(el);
     })(playIdx,available);
   });
+  shown+=appendAddedRows(list,q);
   if(!shown)list.innerHTML='<div class="empty">'+t("noSongFoundClear")+'</div>';
   if(isPartial(current)&&current.spotify){
     var sp=document.createElement("a");sp.className="btn";sp.style.marginTop="6px";
@@ -1361,11 +1515,35 @@ function findMine(parsed){
   for(var i=0;i<mySongs.length;i++)if(mineKey(mySongs[i])===mineKey(parsed))return i;
   return -1;
 }
+function syncDestUI(){
+  var bs=$("destStationBtn"),bm=$("destMineBtn");if(!bs||!bm)return;
+  $("destLabel").textContent=t("destLabel");
+  $("destStationLabel").textContent=t("currentStation")+": "+displayName(current);
+  $("destMineLabel").textContent=t("mySongs");
+  $("destStationCount").textContent=stationAdded(current).length;
+  $("destMineCount").textContent=mySongs.length;
+  bs.setAttribute("aria-pressed",addDest==="station"?"true":"false");
+  bm.setAttribute("aria-pressed",addDest==="mine"?"true":"false");
+  bs.setAttribute("aria-label",t("destLabel")+" "+t("currentStation")+": "+displayName(current));
+  bm.setAttribute("aria-label",t("destLabel")+" "+t("mySongs"));
+  $("destHint").textContent=addDest==="station"
+    ?t("destHintStation").replace("{station}",displayName(current))
+    :t("destHintMine");
+  var sh=$("searchHint");
+  if(sh)sh.textContent=addDest==="station"
+    ?t("searchHintStation").replace("{station}",displayName(current))
+    :t("searchHint");
+}
+function setAddDest(d){addDest=(d==="mine")?"mine":"station";syncDestUI();renderSearchResults()}
+function openAddOverlay(){
+  addDest="station";renderMine();syncDestUI();openOverlay("addOverlay");
+}
 function updateStorageNote(){
   $("storageNote").textContent=storageOk?t("storageOk"):t("storageBlocked");
   $("mineCount").textContent=mySongs.length;
   var lbl=$("mineSectionLabel");
   if(lbl)lbl.textContent="🎧 "+t("mySongs")+" ("+mySongs.length+") — "+t("savedOnDevice");
+  syncDestUI();
 }
 function renderMine(){
   var list=$("mineList");list.innerHTML="";updateStorageNote();
@@ -1379,7 +1557,7 @@ function renderMine(){
     var play=document.createElement("button");play.className="icon-btn";play.type="button";play.textContent="▶ "+t("play");
     play.addEventListener("click",function(){closeOverlay("addOverlay");playMineAt(i)});
     var nxt=document.createElement("button");nxt.className="icon-btn";nxt.type="button";nxt.textContent=t("playAfter");
-    nxt.addEventListener("click",function(){queueNext=s;toast(t("queuedToast")+"«"+s.title+"»")});
+    nxt.addEventListener("click",function(){s._dest="mine";queueNext=s;toast(t("queuedToast")+"«"+s.title+"»")});
     var del=document.createElement("button");del.className="icon-btn danger";del.type="button";del.textContent=t("del");
     del.setAttribute("aria-label",t("del")+" "+s.title);
     del.addEventListener("click",function(){
@@ -1398,7 +1576,7 @@ function loadMineIntoPlayer(s){
     setTimeout(applyLoopSetting,700)}
   else if(s.start)player.loadVideoById({videoId:s.id,startSeconds:s.start});
   else player.loadVideoById(s.id);
-  loadedKey="mine";setSongTitle(s.title);startPoll();
+  loadedKey="mine";setSongTitle(s.title);startPoll();requestPlayNow();
 }
 function playMineAt(i,keepScroll){
   if(i<0||i>=mySongs.length)return;
@@ -1414,7 +1592,7 @@ function playMineAt(i,keepScroll){
   var s=mySongs[i];
   setSongTitle(s.title);
   if(s.src==="spotify"){mode="spotify";syncModeButtons();showSpotify(s.id,s.kind);setSongTitle(s.title)}
-  else{mode="yt";syncModeButtons();ensurePlayer(function(){loadMineIntoPlayer(s)})}
+  else{mode="yt";syncModeButtons();armPlayWatchdog();ensurePlayer(function(){loadMineIntoPlayer(s)})}
   if(!keepScroll)window.scrollTo({top:0,behavior:"smooth"});
 }
 function playMineSong(s){var i=mySongs.indexOf(s);if(i>-1)playMineAt(i)}
@@ -1434,48 +1612,133 @@ function stepMine(dir,fromEnded){
   else next=advanceIndex(mineIndex,mySongs.length,dir,false);
   playMineAt(next,fromEnded);
 }
+/* ----- destination-aware adding: current station (default) or My Songs ----- */
+function destDisplayName(dest,station){
+  return dest==="station"?displayName(station||current):t("mySongs");
+}
+function findExistingInDest(dest,station,id,src,kind){
+  if(dest==="mine"){
+    var i=findMine({src:src||"youtube",kind:kind||"video",id:id});
+    return i>-1?{kind:"mine",index:i,song:mySongs[i]}:null;
+  }
+  var ai=findStationAdded(station,id);
+  if(ai>-1)return{kind:"stationAdded",index:ai,
+    pi:nativePlayable(station).length+ai,song:stationAdded(station)[ai]};
+  var ni=findNativePlayIdx(station,id);
+  if(ni>-1)return{kind:"native",index:ni,pi:ni,
+    song:{src:"youtube",kind:"video",id:id,title:nativePlayable(station)[ni][0],author:""}};
+  return null;
+}
+function pushToDest(song,dest,station){
+  if(dest==="station"){
+    if(!stationAdds[station.name])stationAdds[station.name]=[];
+    stationAdds[station.name].push(song);bumpStationQueue(station);saveStationAdds();
+  }else{mySongs.push(song);saveMine()}
+}
+function saveDest(dest){if(dest==="station")saveStationAdds();else saveMine()}
+function renderAfterDestChange(dest,station){
+  renderMine();renderSearchResults();renderSongList();
+  renderStations($("stationSearch").value||"");renderStationPosters();syncDestUI();
+  if(dest==="station"&&station===current&&!playingMine)renderStationHeader(current);
+}
+function playDestSong(song,dest,station,keepScroll){
+  if(dest==="mine"){playMineAt(mySongs.indexOf(song),keepScroll);return}
+  if(station!==current||playingMine){
+    current=station;playingMine=false;mineIndex=-1;currentChapter=-1;
+    renderStationHeader(station);syncStationChrome();syncDestUI();
+  }
+  var ai=stationAdded(station).indexOf(song);
+  if(ai>-1)playSongAt(nativePlayable(station).length+ai,keepScroll);
+}
+function queueDestSong(song,dest,station){
+  song._dest=dest;song._station=station?station.name:"";queueNext=song;
+}
+function finishAdd(song,dest,station,playNext,note){
+  renderAfterDestChange(dest,station);
+  $("addUrl").value="";$("addTitle").value="";addStatus("");
+  if(playNext&&started){
+    queueDestSong(song,dest,station);
+    toast((note||t("addedQueued"))+song.title+" — "+t("savedToast"));
+  }else{
+    closeOverlay("addOverlay");
+    playDestSong(song,dest,station);
+    var head=note||(dest==="station"
+      ?t("addedToStation").replace("{station}",displayName(station))
+      :t("addedPlaying"));
+    toast(head+song.title+" — "+t("savedToast"));
+  }
+}
+function playExistingInDest(ex,dest,station,playNext){
+  addStatus("");addError("");
+  var head=dest==="station"
+    ?t("alreadyInStation").replace("{station}",displayName(station))
+    :t("alreadyAdded");
+  if(playNext&&started){
+    queueDestSong(ex.song,dest,station);
+    toast(head+" — "+t("queuedToast")+ex.song.title);return;
+  }
+  closeOverlay("addOverlay");
+  if(ex.kind==="mine")playMineAt(ex.index);
+  else{
+    if(station!==current||playingMine){
+      current=station;playingMine=false;mineIndex=-1;currentChapter=-1;
+      renderStationHeader(station);syncStationChrome();syncDestUI();
+    }
+    playSongAt(ex.pi);
+  }
+  toast(head+" ▶ "+ex.song.title);
+}
 function addStatus(msg){var el=$("addStatus");if(el)el.textContent=msg||""}
 function addError(msg){var err=$("addError");err.textContent=msg||"";err.classList.toggle("show",!!msg)}
-function finishAdd(song,playNext){
-  saveMine();renderMine();renderSearchResults();
-  $("addUrl").value="";$("addTitle").value="";addStatus("");
-  if(playNext&&started){queueNext=song;toast(t("addedQueued")+song.title+" — "+t("savedToast"))}
-  else{closeOverlay("addOverlay");playMineAt(mySongs.indexOf(song));
-    toast(t("addedPlaying")+song.title+" — "+t("savedToast"))}
-}
 function addSong(playNext){
   var url=$("addUrl").value,customTitle=$("addTitle").value.trim();
   var parsed=parseLink(url);
   if(!parsed){addError(t("badLink"));return}
   addError("");
-  if(parsed.kind!=="playlist"&&findMine(parsed)>-1){addError(t("dupMsg"));return}
-  if(parsed.src==="youtube"&&parsed.kind==="playlist"){importPlaylist(parsed.id,customTitle,playNext);return}
-  addStatus(t("adding"));
+  var dest=addDest,station=current,note="";
+  if(parsed.src==="youtube"&&parsed.kind==="playlist"){
+    primePlayer();
+    importPlaylist(parsed.id,customTitle,playNext,dest,station);return;
+  }
+  if(parsed.src==="spotify"&&dest==="station"){dest="mine";note=t("spotifyToMine")}
+  var ex=findExistingInDest(dest,station,parsed.id,parsed.src,parsed.kind);
+  if(ex){playExistingInDest(ex,dest,station,playNext);return}
+  /* Add and start playing NOW, inside the tap gesture. Fetching the real
+     title afterwards (async) used to lose the gesture, so mobile browsers
+     refused to start the song and it sat silent behind a black box. */
+  var song={src:parsed.src,kind:parsed.kind,id:parsed.id,start:parsed.start||0,
+    title:customTitle||((parsed.src==="youtube"?t("ytSong"):t("spSong"))),
+    author:"",thumb:""};
+  pushToDest(song,dest,station);
+  finishAdd(song,dest,station,playNext,note);
   fetchMeta(parsed).then(function(meta){
-    var song={src:parsed.src,kind:parsed.kind,id:parsed.id,start:parsed.start||0,
-      title:customTitle||(meta&&meta.title)||((parsed.src==="youtube"?t("ytSong"):t("spSong"))+" "+(mySongs.length+1)),
-      author:(meta&&meta.author)||"",thumb:(meta&&meta.thumb)||""};
-    if(findMine(song)>-1){addStatus("");addError(t("dupMsg"));return}
-    mySongs.push(song);
-    if(!meta)toast(t("metaFail"));
-    finishAdd(song,playNext);
+    if(!meta)return;
+    if(!customTitle&&meta.title)song.title=meta.title;
+    if(meta.author)song.author=meta.author;
+    if(meta.thumb)song.thumb=meta.thumb;
+    saveDest(dest);renderAfterDestChange(dest,station);
+    if(dest==="mine"&&playingMine&&mySongs[mineIndex]===song)setSongTitle(song.title);
+    if(dest==="station"&&!playingMine&&current===station){
+      var row=playableSongs(current)[currentPlayIdx];
+      if(row&&row[1]===song.id)setSongTitle(song.title);
+    }
   });
 }
-/* Import a YouTube playlist's songs into My Songs (cap 50) via a hidden player */
+/* Import a YouTube playlist's songs into the chosen destination (cap 50) */
 var importPlayer=null,importBusy=false;
 function whenYT(cb,tries){
   if(window.YT&&YT.Player){cb();return}
   if((tries||0)>24){cb(false);return}
   setTimeout(function(){whenYT(cb,(tries||0)+1)},350);
 }
-function importPlaylist(listId,customTitle,playNext){
+function importPlaylist(listId,customTitle,playNext,dest,station){
   if(importBusy)return;
   importBusy=true;addStatus(t("playlistImporting"));
   var settled=false;
   function fallback(){
     if(settled)return;settled=true;importBusy=false;
-    var parsed={src:"youtube",kind:"playlist",id:listId};
-    if(findMine(parsed)>-1){addStatus("");addError(t("dupMsg"));return}
+    var ex=findExistingInDest("mine",station,listId,"youtube","playlist");
+    if(ex){playExistingInDest(ex,"mine",station,playNext);return}
     fetchJson("https://www.youtube.com/oembed?url="+
       encodeURIComponent("https://www.youtube.com/playlist?list="+listId)+"&format=json",6000)
     .then(function(j){return{title:j.title||"",author:j.author_name||"",thumb:j.thumbnail_url||""}})
@@ -1484,8 +1747,9 @@ function importPlaylist(listId,customTitle,playNext){
       var song={src:"youtube",kind:"playlist",id:listId,
         title:customTitle||(meta&&meta.title)||t("ytPlaylist"),
         author:(meta&&meta.author)||"",thumb:(meta&&meta.thumb)||""};
-      mySongs.push(song);toast(t("playlistFallback"));
-      finishAdd(song,playNext);
+      mySongs.push(song);saveMine();
+      finishAdd(song,"mine",station,playNext,
+        dest==="station"?t("playlistToMine"):t("playlistFallback"));
     });
   }
   whenYT(function(ok){
@@ -1516,21 +1780,28 @@ function importPlaylist(listId,customTitle,playNext){
     ids=ids.slice(0,50);
     var seen={},fresh=[],dups=0;
     ids.forEach(function(id){
-      if(seen[id]||findMine({src:"youtube",kind:"video",id:id})>-1){dups++;return}
+      if(seen[id]||findExistingInDest(dest,station,id,"youtube","video")){dups++;return}
       seen[id]=1;fresh.push(id);
     });
-    if(!fresh.length){importBusy=false;addStatus("");addError(t("dupMsg"));return}
+    if(!fresh.length){
+      importBusy=false;
+      var ex2=findExistingInDest(dest,station,ids[0],"youtube","video");
+      if(ex2)playExistingInDest(ex2,dest,station,playNext);
+      else{addStatus("");addError(t("dupMsg"))}
+      return;
+    }
     var songs=[],idx=0;
     (function batch(){
       if(idx>=fresh.length){
         importBusy=false;
-        songs.forEach(function(sg){mySongs.push(sg)});
-        saveMine();renderMine();renderSearchResults();
+        songs.forEach(function(sg){pushToDest(sg,dest,station)});
+        renderAfterDestChange(dest,station);
         $("addUrl").value="";$("addTitle").value="";addStatus("");
-        toast(t("playlistImported").replace("{n}",songs.length).replace("{d}",dups)+
-          (capped?" "+t("playlistCapped"):"")+" — "+t("savedToast"));
-        if(playNext&&started){queueNext=songs[0]}
-        else{closeOverlay("addOverlay");playMineAt(mySongs.indexOf(songs[0]))}
+        var head=t("playlistImported").replace("{n}",songs.length).replace("{d}",dups)+
+          (capped?" "+t("playlistCapped"):"")+" — "+
+          t("addedToStation").replace("{station}",destDisplayName(dest,station));
+        if(playNext&&started){queueDestSong(songs[0],dest,station);toast(head+songs[0].title)}
+        else{closeOverlay("addOverlay");playDestSong(songs[0],dest,station);toast(head+songs[0].title)}
         return;
       }
       var slice=fresh.slice(idx,idx+6);idx+=6;
@@ -1544,6 +1815,83 @@ function importPlaylist(listId,customTitle,playNext){
     })();
   }
 }
+/* ----- automatic working version for an added song that will not play ----- */
+function currentAddedContext(){
+  if(playingMine&&mineIndex>=0){
+    var ms=mySongs[mineIndex];
+    if(ms&&ms.src==="youtube"&&ms.kind==="video")
+      return{type:"mine",song:ms,index:mineIndex};
+    return null;
+  }
+  if(mode==="yt"&&currentPlayIdx>=0){
+    var base=nativePlayable(current).length,ai=currentPlayIdx-base;
+    var added=stationAdded(current);
+    if(ai>=0&&ai<added.length)
+      return{type:"station",song:added[ai],index:ai,playIdx:currentPlayIdx,station:current};
+  }
+  return null;
+}
+function advanceAfterAltFail(ctx){
+  if(ctx.type==="mine"){
+    if(mySongs.length>1){toast(t("songSkipped"));stepMine(1,true);return}
+  }else{
+    var queue=playableSongs(ctx.station);
+    if(queue.length>1&&current===ctx.station&&!playingMine){
+      toast(t("songSkipped"));
+      playSongAt(wrapIndex(ctx.playIdx+1,queue.length),true);return;
+    }
+  }
+  wantPlaying=false;setPlayIcon("▶");toast(t("savedTapRetry"));
+}
+function tryAlternativeVersion(ctx){
+  var entry=ctx.song;
+  if(entry._altBusy)return;
+  entry._altBusy=true;
+  entry._altTried=entry._altTried||{};entry._altTried[entry.id]=1;
+  entry._altAttempts=(entry._altAttempts||0)+1;
+  if(entry._altAttempts>4){entry._altBusy=false;advanceAfterAltFail(ctx);return}
+  toast(t("findingWorkingVersion"));
+  function isTempTitle(x){return !x||x===t("ytSong")||x==="YouTube song"||x==="أغنية YouTube"}
+  function searchAndSwap(){
+    var clean=String(entry.title||"")
+      .replace(/\[[^\]]*\]/g," ")
+      .replace(/\([^)]*(official|video|audio|lyric)[^)]*\)/gi," ")
+      .replace(/\b(official\s+(music\s+)?video|music\s+video)\b/gi," ")
+      .replace(/\s+/g," ").trim();
+    var q=(clean+" "+(entry.author||"")).trim();
+    if(q.length<2){entry._altBusy=false;advanceAfterAltFail(ctx);return}
+    fetchSearchItems(q).then(function(items){
+      var cands=rankSearchItems(items).filter(function(x){
+        return x.id&&!entry._altTried[x.id];
+      });
+      if(!cands.length){entry._altBusy=false;advanceAfterAltFail(ctx);return}
+      var cand=cands[0];
+      entry._altTried[cand.id]=1;
+      entry.id=cand.id;
+      if(cand.author)entry.author=cand.author;
+      if(isTempTitle(entry.title))entry.title=cand.title;
+      entry.start=0;entry._altBusy=false;
+      if(ctx.type==="station"){bumpStationQueue(ctx.station);saveStationAdds()}
+      else saveMine();
+      renderAfterDestChange(ctx.type==="station"?"station":"mine",ctx.station||current);
+      toast(t("foundWorkingVersion")+entry.title);
+      if(ctx.type==="mine"){
+        if(playingMine&&mySongs[mineIndex]===entry)playMineAt(mineIndex,true);
+      }else if(current===ctx.station&&!playingMine){
+        playSongAt(nativePlayable(ctx.station).length+ctx.index,true);
+      }
+    }).catch(function(){entry._altBusy=false;advanceAfterAltFail(ctx)});
+  }
+  if(isTempTitle(entry.title)){
+    fetchMeta({src:"youtube",kind:"video",id:entry.id}).then(function(meta){
+      if(meta&&meta.title)entry.title=meta.title;
+      if(meta&&meta.author)entry.author=meta.author;
+      searchAndSwap();
+    });
+  }else searchAndSwap();
+}
+$("destStationBtn").addEventListener("click",function(){setAddDest("station")});
+$("destMineBtn").addEventListener("click",function(){setAddDest("mine")});
 $("addForm").addEventListener("submit",function(e){e.preventDefault();addSong(false)});
 $("addNextBtn").addEventListener("click",function(){addSong(true)});
 $("pasteBtn").addEventListener("click",function(){
@@ -1589,6 +1937,37 @@ function tryEndpoint(ep,q){
     return items;
   });
 }
+function fetchSearchItems(q){
+  return tryEndpoint(SEARCH_ENDPOINTS[0],q).catch(function(){
+    var rest=SEARCH_ENDPOINTS.slice(1).map(function(ep){return tryEndpoint(ep,q)});
+    if(Promise.any)return Promise.any(rest);
+    return rest.reduce(function(pr,r){return pr.catch(function(){return r})},Promise.reject());
+  });
+}
+/* Prefer versions that actually play in an embed: Topic / official-audio /
+   lyric uploads first, big-label music videos (often embed-restricted) last. */
+function searchScore(item){
+  var title=(item.title||"").toLowerCase(),author=(item.author||"").toLowerCase(),sc=0;
+  if(/-\s*topic$/.test(author))sc+=60;
+  if(/official\s+audio/.test(title))sc+=45;
+  if(/lyric/.test(title))sc+=35;
+  else if(/\baudio\b/.test(title))sc+=20;
+  if(/vevo/.test(author))sc+=15;
+  if(/official\s+(music\s+)?video|music\s+video/.test(title))sc-=25;
+  if(/\blive\b/.test(title))sc-=15;
+  if(/\bcover\b/.test(title))sc-=10;
+  if(/sped\s*up|slowed|nightcore/.test(title))sc-=20;
+  var d=item.duration||0;
+  if(d>0&&d<45)sc-=35;
+  else if(d>=90&&d<=600)sc+=10;
+  else if(d>900)sc-=25;
+  return sc;
+}
+function rankSearchItems(items){
+  return items.map(function(x,i){return{x:x,sc:searchScore(x)+(items.length-i)*0.5}})
+    .sort(function(a,b){return b.sc-a.sc})
+    .map(function(o){return o.x});
+}
 function runSearch(q){
   q=(q||"").trim();
   if(q.length<2)return;
@@ -1596,20 +1975,14 @@ function runSearch(q){
   if(searchCache[q]){lastSearchItems=searchCache[q];renderSearchResults();return}
   var seq=++searchSeq;
   $("searchResults").innerHTML='<div class="empty">'+esc(t("searching"))+'</div>';
-  function done(items){
+  fetchSearchItems(q).then(function(items){
     if(seq!==searchSeq)return;
+    items=rankSearchItems(items);
     searchCache[q]=items;lastSearchItems=items;renderSearchResults();
-  }
-  function fail(){
+  }).catch(function(){
     if(seq!==searchSeq)return;
     lastSearchItems=null;
     $("searchResults").innerHTML='<div class="empty">'+esc(t("searchUnavailable"))+'</div>';
-  }
-  tryEndpoint(SEARCH_ENDPOINTS[0],q).then(done).catch(function(){
-    var rest=SEARCH_ENDPOINTS.slice(1).map(function(ep){return tryEndpoint(ep,q)});
-    if(Promise.any)Promise.any(rest).then(done).catch(fail);
-    else rest.reduce(function(p,r){return p.catch(function(){return r})},Promise.reject())
-      .then(done).catch(fail);
   });
 }
 function renderSearchResults(){
@@ -1617,7 +1990,7 @@ function renderSearchResults(){
   box.innerHTML="";
   if(!lastSearchItems.length){box.innerHTML='<div class="empty">'+esc(t("searchNoResults"))+'</div>';return}
   lastSearchItems.forEach(function(item){
-    var already=findMine({src:"youtube",kind:"video",id:item.id})>-1;
+    var already=!!findExistingInDest(addDest,current,item.id,"youtube","video");
     var row=document.createElement("div");row.className="search-item";
     row.innerHTML='<img class="search-thumb" src="https://i.ytimg.com/vi/'+item.id+'/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">'+
       '<span class="ttl" dir="auto">'+esc(item.title)+'<span class="src">'+
@@ -1633,17 +2006,29 @@ function renderSearchResults(){
   });
 }
 function addFromSearch(item,playNow){
-  var existing=findMine({src:"youtube",kind:"video",id:item.id});
-  if(existing>-1){
-    if(playNow){closeOverlay("addOverlay");playMineAt(existing)}
-    else toast(t("alreadyAdded"));
+  var dest=addDest,station=current;
+  var ex=findExistingInDest(dest,station,item.id,"youtube","video");
+  if(ex){
+    if(playNow)playExistingInDest(ex,dest,station,false);
+    else toast(dest==="station"
+      ?t("alreadyInStation").replace("{station}",displayName(station))
+      :t("alreadyAdded"));
     return;
   }
   var song={src:"youtube",kind:"video",id:item.id,title:item.title,author:item.author||"",thumb:""};
-  mySongs.push(song);saveMine();renderMine();renderSearchResults();
-  if(playNow){closeOverlay("addOverlay");playMineAt(mySongs.length-1);
-    toast(t("addedPlaying")+song.title+" — "+t("savedToast"));}
-  else toast(t("addedOnly")+song.title+" — "+t("savedToast"));
+  pushToDest(song,dest,station);
+  renderAfterDestChange(dest,station);
+  if(playNow){
+    closeOverlay("addOverlay");
+    playDestSong(song,dest,station);
+    toast((dest==="station"
+      ?t("addedToStation").replace("{station}",displayName(station))
+      :t("addedPlaying"))+song.title+" — "+t("savedToast"));
+  }else{
+    toast((dest==="station"
+      ?t("addedToStation").replace("{station}",displayName(station))
+      :t("addedOnly"))+song.title+" — "+t("savedToast"));
+  }
 }
 var searchDebounce=null;
 $("searchInput").addEventListener("input",function(){
@@ -1781,7 +2166,7 @@ close:"إغلاق",stationsTitle:"📻 اختار محطة",
 stationsSub:"22 محطة موسيقى + محطتين حواريتين (WKTT وThe Wipe ببث كامل وأجزاء) + أغاني اللعبة من المهمات والتريلرات. كل أغنية كاملة وتقدر تغيّرها بـ ⏮ ⏭ أو تختارها من القائمة. «قائمة جزئية» معناها بعض الأغاني ملهمش نسخة قابلة للتضمين على YouTube، والعدد مكتوب على كل محطة.",
 stationSearchPh:"دوّر على محطة أو مذيع… مثال: Bad Bunny",songsTitle:"🎶 قائمة الأغاني",
 songSearchPh:"دوّر على أغنية أو فنان…",addTitle:"➕ أضف أغنية من YouTube",
-addSub:"ابحث باسم الأغنية أو الفنان، أو الصق رابط YouTube (أغنية أو Shorts أو قائمة تشغيل كاملة) أو Spotify. اللي تضيفه بيتحفظ في «أغانيّ» على جهازك وبيشتغل كاملًا بـ ⏮ ⏭ وعشوائي، حتى في الخلفية.",
+addSub:"ابحث باسم الأغنية أو الفنان، أو الصق رابط YouTube (أغنية أو Shorts أو قائمة تشغيل كاملة) أو Spotify. اختر الأغنية تروح فين: المحطة الحالية أو «أغانيّ» — وتشتغل على طول كاملة بـ ⏮ ⏭ وعشوائي، حتى في الخلفية.",
 addUrl:"رابط الأغنية أو قائمة التشغيل",addName:"اسم الأغنية (اختياري)",addNamePh:"مثال: EoO — Bad Bunny",
 addHint:"روابط مقبولة: YouTube فيديو / Shorts / Music / قائمة تشغيل (بتستورد أغانيها لحد 50 أغنية)، أو Spotify أغنية / قائمة / ألبوم. اسم الأغنية بييجي تلقائيًا.",
 addPlay:"أضف وشغّل",addNext:"أضفها تشتغل بعد اللي شغالة",
@@ -1792,18 +2177,18 @@ tapSongPlay:"اضغط أي أغنية تشتغل على طول.",noSongFound:"م
 noSongFoundClear:"مفيش أغنية بالاسم ده — امسح البحث.",noMineYet:"لسه مفيش أغاني مضافة. اضغط «＋ أضف أغنية».",
 radioListSub:"راديو بالمذيع: اضغط أي أغنية وهتشتغل من أولها.",notOnYt:"مش على YouTube",
 notOnYtToast:"الأغنية دي مش موجودة على YouTube — هتلاقيها في قائمة المحطة على Spotify.",
-storageOk:"أغانيّ محفوظة على جهازك — هتلاقيها هنا لما ترجع من نفس الجهاز والمتصفح.",
+storageOk:"أغانيّ والأغاني اللي ضفتها للمحطات محفوظة على جهازك — هتلاقيها لما ترجع من نفس الجهاز والمتصفح.",
 storageBlocked:"المتصفح مانع الحفظ هنا، فالأغاني المضافة هتفضل موجودة طول ما الصفحة مفتوحة بس.",
-mineEmpty:"لسه مفيش أغاني. الصق رابط فوق واضغط «أضف وشغّل».",play:"شغّل",playAfter:"بعد اللي شغالة",
+mineEmpty:"لسه مفيش أغاني في «أغانيّ». ابحث فوق أو الصق رابط واختر «أغانيّ» فوق.",play:"شغّل",playAfter:"بعد اللي شغالة",
 queuedToast:"تمام — هتشتغل بعد الأغنية الحالية: ",del:"حذف",deletedToast:"اتحذفت من أغانيّ.",
 mineGenre:"أغانيّ — اللي ضفتها بنفسك",mineHosts:"غيّر بينها بـ ⏮ ⏭ أو من قائمة الأغاني",
 mineNote:"أغنية من اختيارك — ⏮ ⏭ بيغيّروا بينها، أو اختار من قائمة الأغاني.",
 badLink:"الرابط ده مش مفهوم. الصق رابط YouTube (فيديو أو Shorts أو قائمة) أو رابط Spotify (أغنية أو قائمة)، زي: https://www.youtube.com/watch?v=…",
 ytSong:"أغنية YouTube",spSong:"أغنية Spotify",
-addedQueued:"اتضافت — وهتشتغل بعد الأغنية الحالية: ",addedPlaying:"اتضافت واشتغلت: ",
+addedQueued:"اتضافت — وهتشتغل بعد الأغنية الحالية: ",addedPlaying:"اتضافت وبدأ التشغيل: ",
 shuffleOn:"العشوائي شغال 🔀 — الأغنية الجاية هتكون عشوائية.",shuffleOff:"العشوائي اتقفل، الأغاني هتمشي بالترتيب.",
 ytLoading:"مشغّل YouTube لسه بيتحمّل… جرّب تاني بعد ثانية.",nowQueued:"دلوقتي اللي طلبتها: ",
-songUnavailable:"الأغنية دي مش متاحة للتشغيل هنا — جرّب اللي بعدها ⏭.",songSkipped:"الأغنية دي ما اشتغلتش هنا، عدّيناها للي بعدها ⏭.",notOnYtToastGame:"النسخة دي مش موجودة لوحدها على YouTube.",
+songUnavailable:"عدّينا للأغنية اللي بعدها ⏭",songSkipped:"عدّينا للأغنية اللي بعدها ⏭",notOnYtToastGame:"النسخة دي مش موجودة لوحدها على YouTube.",
 noteSpotify:"وضع Spotify جوه التطبيق: ⏮ ⏭ بيغيّروا الأغنية، ومع 🔁 التكرار شغال القائمة بتعيد من الأول لوحدها لما تخلص وأغانيّ بتكمل للي بعدها. ممكن تسمع مقاطع قصيرة لو مش Premium؛ للكامل اضغط «تشغيل كامل في Spotify» فوق، أو ارجع لوضع YouTube.",
 noteRadio:"وضع الراديو بالمذيع: المحطة كاملة زي اللعبة بالتقديم والإعلانات، و⏮ ⏭ بيتنقلوا بين الأغاني. ممكن YouTube يعرض إعلانات أحيانًا.",
 noteYt:"كل أغنية لوحدها وكاملة من YouTube: ⏭ اللي بعدها فعلًا و⏮ اللي قبلها، وقائمة الأغاني فيها كل أغنية باسمها. ومع 🔁 التكرار شغال القائمة بتعيد من الأول لوحدها لما تخلص. ممكن YouTube يعرض إعلانات أحيانًا.",
@@ -1819,12 +2204,12 @@ bgNoteInstalled:"🎧 التشغيل في الخلفية: شغّل أغنية و
 installApp:"ثبّت التطبيق على الشاشة الرئيسية",installedToast:"اتثبّت التطبيق 📲 — هتلاقيه على الشاشة الرئيسية بأيقونة بنت البوستر.",
 wakeOn:"إبقاء الشاشة مضيئة",wakeOff:"الشاشة هتفضل مضيئة ✓",wakeToastOn:"الشاشة هتفضل مضيئة طول ما التطبيق مفتوح 💡",wakeToastOff:"رجعنا لوضع الشاشة العادي.",
 searchLabel:"🔍 ابحث عن أغنية في YouTube",searchPh:"مثال: EoO Bad Bunny",searchBtn:"ابحث",
-searchHint:"اكتب الاسم واضغط ▶ أي نتيجة تشتغل على طول وتتحفظ في «أغانيّ»، أو ➕ للإضافة بس.",
+searchHint:"اكتب الاسم واضغط ▶ أي نتيجة تشتغل على طول وتتحفظ في «أغانيّ»، أو ➕ للإضافة بس.",searchHintStation:"اكتب الاسم واضغط ▶ أي نتيجة تشتغل على طول وتتحفظ في {station}، أو ➕ للإضافة بس.",
 searching:"بدوّر في YouTube…",searchNoResults:"مفيش نتائج بالاسم ده — جرّب اسم تاني.",
 searchUnavailable:"البحث مش متاح دلوقتي (خوادم البحث العامة واقفة) — الصق رابط الأغنية تحت وهيشتغل عادي.",
 pasteLabel:"أو الصق رابطًا",pasteBtn:"📋 الصق",pasted:"اتلصق الرابط 📋 — اضغط «أضف وشغّل».",
 pasteFail:"المتصفح مش سامح باللصق التلقائي — الصق الرابط يدويًا في الخانة.",
-adding:"بجيب اسم الأغنية…",dupMsg:"الأغنية دي موجودة أصلًا في «أغانيّ» ✓",
+adding:"بجيب اسم الأغنية…",dupMsg:"الأغنية دي موجودة أصلًا ✓",
 alreadyAdded:"موجودة في «أغانيّ» ✓",addOnly:"أضف",addedOnly:"اتضافت لـ«أغانيّ»: ",
 metaFail:"ما قدرتش أجيب الاسم تلقائيًا، ضفتها باسم مؤقت — تقدر تعدّله بإعادة الإضافة باسم من اختيارك.",
 ytPlaylist:"قائمة تشغيل YouTube",playlistImporting:"بستورد أغاني القائمة… استنى ثواني",
@@ -1832,14 +2217,25 @@ playlistImported:"اتستوردت {n} أغنية من القائمة ({d} كا�
 playlistCapped:"(استوردنا أول 50 أغنية بس)",
 playlistFallback:"ما قدرتش أفكّ القائمة لأغاني منفصلة، ضفتها كقائمة واحدة بتشتغل كاملة.",
 savedOnDevice:"محفوظة على جهازك",savedToast:"اتحفظت على جهازك، هتلاقيها لما ترجع 🎧",
-savedNote:"أغانيّ محفوظة على الجهاز والمتصفح ده بس، فهتلاقيها لما ترجع من نفس المكان. لو مسحت بيانات المتصفح أو غيّرت جهازك هتحتاج رابط قائمتك — انسخه واحتفظ بيه. مفيش حساب ولا حفظ سحابي لسه.",
+savedNote:"أغانيّ والأغاني المضافة للمحطات محفوظة على الجهاز والمتصفح ده بس، فهتلاقيها لما ترجع من نفس المكان. رابط قائمتك بيحفظ «أغانيّ» لو غيّرت جهازك — انسخه واحتفظ بيه. مفيش حساب ولا حفظ سحابي لسه.",
 shareList:"انسخ رابط قائمتي",copyTextList:"انسخ القائمة كنص",
 copiedLink:"اتنسخ رابط قائمتك 🔗 — احتفظ بيه أو ابعته لأي جهاز تاني عشان تستورد أغانيك.",
 copiedText:"اتنسخت القائمة كنص 📋",copyFail:"النسخ التلقائي مش متاح — انسخ النص اللي ظهر تحت يدويًا.",
 importTitle:"🎧 استيراد أغانيّ",
 importBody:"الرابط ده فيه أغاني محفوظة: {n} أغنية جديدة هتتضاف لـ«أغانيّ» على الجهاز ده ({d} موجودة أصلًا). نستوردها؟",
 importConfirm:"استورد الأغاني",importCancel:"إلغاء",
-importedToast:"اتستوردت {n} أغنية لـ«أغانيّ» 🎧",importNone:"مفيش أغاني جديدة في الرابط ده."},
+importedToast:"اتستوردت {n} أغنية لـ«أغانيّ» 🎧",importNone:"مفيش أغاني جديدة في الرابط ده.",
+destLabel:"أضف إلى:",currentStation:"المحطة الحالية",
+destHintStation:"الأغنية هتظهر في قائمة {station} وتشتغل ضمنها بـ ⏮ ⏭ وعشوائي وتكرار، ومحفوظة على جهازك.",
+destHintMine:"الأغنية هتتحفظ في «أغانيّ» وتشتغل ضمن قائمتها بـ ⏮ ⏭ وعشوائي وتكرار.",
+addedByYou:"مضافة بواسطتك",addedToStation:"اتضافت لـ {station} وبدأ التشغيل: ",
+alreadyInStation:"موجودة أصلًا في {station} ✓",deletedStationToast:"اتحذفت من المحطة.",
+spotifyToMine:"أغاني Spotify بتروح «أغانيّ» — ضفناها هناك: ",
+playlistToMine:"القائمة دي اتضافت كاملة في «أغانيّ»: ",
+findingWorkingVersion:"بندور على نسخة شغالة من نفس الأغنية… 🔍",
+foundWorkingVersion:"لقينا نسخة شغالة ✓ ",
+tapPlayRetry:"الأغنية جاهزة — اضغط ▶ الكبير للتشغيل.",
+savedTapRetry:"الأغنية محفوظة — اضغط ▶ للمحاولة تاني."},
 en:{title:"GTA VI Radio — Listen to All Leonida Stations | راديو GTA 6",appTitle:'<span class="en">GTA VI</span> Radio · Leonida',
 fullBadge:"Full-length songs ▶",gamePosters:"🖼 Game Posters",
 gamePostersCount:"22 official artworks + 9 cover panels — 2 printable posters: cover art & Leonida map",
@@ -1861,7 +2257,7 @@ close:"Close",stationsTitle:"📻 Choose a station",
 stationsSub:"22 music stations + 2 talk stations (WKTT & The Wipe, full broadcasts with segments) + Game Songs from missions and trailers. Every song in full; change with ⏮ ⏭ or pick from the list. “Partial list” means some songs have no embeddable YouTube upload; the exact count is on each station.",
 stationSearchPh:"Search a station or host… e.g. Bad Bunny",songsTitle:"🎶 Song list",
 songSearchPh:"Search a song or artist…",addTitle:"➕ Add a song from YouTube",
-addSub:"Search by song or artist name, or paste a YouTube link (song, Shorts or a whole playlist) or Spotify. What you add is saved in My Songs on your device and plays in full with ⏮ ⏭ and shuffle, even in the background.",
+addSub:"Search by song or artist name, or paste a YouTube link (song, Shorts or a whole playlist) or Spotify. Choose where it goes: the current station or My Songs — and it starts playing right away, in full, with ⏮ ⏭ and shuffle, even in the background.",
 addUrl:"Song or playlist link",addName:"Song name (optional)",addNamePh:"e.g. EoO — Bad Bunny",
 addHint:"Accepted links: YouTube video / Shorts / Music / playlist (imports its songs, up to 50), or Spotify track / playlist / album. The song title is fetched automatically.",
 addPlay:"Add & play",addNext:"Add to play after current",
@@ -1872,18 +2268,18 @@ tapSongPlay:"Tap any song to play it right away.",noSongFound:"No song with that
 noSongFoundClear:"No song with that name — clear the search.",noMineYet:"No songs added yet. Tap “＋ Add a song”.",
 radioListSub:"Radio with host: tap any song and it plays from its start.",notOnYt:"Not on YouTube",
 notOnYtToast:"This song is not on YouTube — you will find it in the station's Spotify playlist.",
-storageOk:"My Songs are saved on your device — you will find them here when you come back on the same device and browser.",
+storageOk:"My Songs and the songs you added to stations are saved on your device — you will find them when you come back on the same device and browser.",
 storageBlocked:"This browser is blocking saving here, so added songs stay only while the page is open.",
-mineEmpty:"No songs yet. Paste a link above and tap “Add & play”.",play:"Play",playAfter:"Play after current",
+mineEmpty:"No songs in My Songs yet. Search above or paste a link and choose My Songs at the top.",play:"Play",playAfter:"Play after current",
 queuedToast:"Done — it will play after the current song: ",del:"Delete",deletedToast:"Deleted from My Songs.",
 mineGenre:"My Songs — added by you",mineHosts:"Change between them with ⏮ ⏭ or from the song list",
 mineNote:"songs of your choice — ⏮ ⏭ change between them, or pick from the song list.",
 badLink:"That link is not understood. Paste a YouTube link (video, Shorts or playlist) or a Spotify link (track or playlist), like: https://www.youtube.com/watch?v=…",
 ytSong:"YouTube song",spSong:"Spotify song",
-addedQueued:"Added — it will play after the current song: ",addedPlaying:"Added and playing: ",
+addedQueued:"Added — it will play after the current song: ",addedPlaying:"Added and starting: ",
 shuffleOn:"Shuffle on 🔀 — the next song will be random.",shuffleOff:"Shuffle off — songs play in order.",
 ytLoading:"The YouTube player is still loading… try again in a second.",nowQueued:"Now playing your pick: ",
-songUnavailable:"This song cannot play here — try the next one ⏭.",songSkipped:"That song could not play here, skipped to the next ⏭.",notOnYtToastGame:"This version is not on YouTube on its own.",
+songUnavailable:"Skipped to the next song ⏭",songSkipped:"Skipped to the next song ⏭",notOnYtToastGame:"This version is not on YouTube on its own.",
 noteSpotify:"Spotify inside the app: ⏮ ⏭ change the song, and with 🔁 Repeat on the queue restarts from the beginning by itself when it ends and My Songs moves to the next song. You may hear short previews without Premium; for full songs tap “Play in full on Spotify” above, or go back to YouTube mode.",
 noteRadio:"Radio-with-host mode: the full station like in the game, with hosting and ads; ⏮ ⏭ move between songs. YouTube may show ads sometimes.",
 noteYt:"Every song separate and in full from YouTube: ⏭ is really the next song and ⏮ the previous one, and the song list shows every song by name. With 🔁 Repeat on, the queue restarts from the beginning by itself when it ends. YouTube may show ads sometimes.",
@@ -1899,12 +2295,12 @@ bgNoteInstalled:"🎧 Background playback: play a song, then lock the screen or 
 installApp:"Install app on home screen",installedToast:"App installed 📲 — find it on your home screen with the poster-girl icon.",
 wakeOn:"Keep screen on",wakeOff:"Screen will stay on ✓",wakeToastOn:"Screen will stay on while the app is open 💡",wakeToastOff:"Back to normal screen timeout.",
 searchLabel:"🔍 Search YouTube for a song",searchPh:"e.g. EoO Bad Bunny",searchBtn:"Search",
-searchHint:"Type a name, then tap ▶ on a result to play it right away and save it to My Songs, or ➕ to just add it.",
+searchHint:"Type a name, then tap ▶ on a result to play it right away and save it to My Songs, or ➕ to just add it.",searchHintStation:"Type a name, then tap ▶ on a result to play it right away and save it in {station}, or ➕ to just add it.",
 searching:"Searching YouTube…",searchNoResults:"No results for that name — try another.",
 searchUnavailable:"Search is unavailable right now (the public search servers are down) — paste the song link below and it will work as usual.",
 pasteLabel:"Or paste a link",pasteBtn:"📋 Paste",pasted:"Link pasted 📋 — tap Add & play.",
 pasteFail:"This browser does not allow auto-paste — paste the link into the box manually.",
-adding:"Fetching the song title…",dupMsg:"That song is already in My Songs ✓",
+adding:"Fetching the song title…",dupMsg:"That song is already there ✓",
 alreadyAdded:"Already in My Songs ✓",addOnly:"Add",addedOnly:"Added to My Songs: ",
 metaFail:"Could not fetch the title automatically, added it with a temporary name.",
 ytPlaylist:"YouTube playlist",playlistImporting:"Importing the playlist songs… a few seconds",
@@ -1912,14 +2308,25 @@ playlistImported:"Imported {n} songs from the playlist ({d} were already there)"
 playlistCapped:"(only the first 50 songs were imported)",
 playlistFallback:"Could not split the playlist into separate songs, added it as one full playlist.",
 savedOnDevice:"saved on your device",savedToast:"saved on your device, you will find it when you come back 🎧",
-savedNote:"My Songs are saved on this device and browser only, so you will find them when you come back here. If you clear browser data or change device you will need your list link — copy it and keep it. No account or cloud saving yet.",
+savedNote:"My Songs and station-added songs are saved on this device and browser only, so you will find them when you come back here. Your list link keeps My Songs if you change device — copy it and keep it. No account or cloud saving yet.",
 shareList:"Copy my list link",copyTextList:"Copy list as text",
 copiedLink:"Your list link is copied 🔗 — keep it or send it to another device to import your songs.",
 copiedText:"List copied as text 📋",copyFail:"Auto-copy is not available — copy the text shown below manually.",
 importTitle:"🎧 Import My Songs",
 importBody:"This link holds saved songs: {n} new songs will be added to My Songs on this device ({d} already here). Import them?",
 importConfirm:"Import songs",importCancel:"Cancel",
-importedToast:"Imported {n} songs into My Songs 🎧",importNone:"No new songs in that link."}};
+importedToast:"Imported {n} songs into My Songs 🎧",importNone:"No new songs in that link.",
+destLabel:"Add to:",currentStation:"Current station",
+destHintStation:"The song will appear in the {station} list and play as part of it with ⏮ ⏭, shuffle and repeat, saved on your device.",
+destHintMine:"The song will be saved in My Songs and play as part of that list with ⏮ ⏭, shuffle and repeat.",
+addedByYou:"Added by you",addedToStation:"Added to {station} and starting: ",
+alreadyInStation:"Already in {station} ✓",deletedStationToast:"Deleted from the station.",
+spotifyToMine:"Spotify songs go to My Songs — added there: ",
+playlistToMine:"This playlist was added in full to My Songs: ",
+findingWorkingVersion:"Finding a working version of the same song… 🔍",
+foundWorkingVersion:"Found a working version ✓ ",
+tapPlayRetry:"The song is ready — tap the big ▶ to play.",
+savedTapRetry:"Song saved — tap ▶ to try again."}};
 function t(k){return (I18N[lang]&&I18N[lang][k])||I18N.ar[k]||k}
 function setText(id,key){var el=$(id);if(el)el.textContent=t(key)}
 function applyLang(l){
@@ -2004,7 +2411,7 @@ function applyLang(l){
     if(!started)setSongTitle(t("pressPlayHint"));
   }
   syncStationChrome();syncModeButtons();renderStations($("stationSearch").value||"");
-  renderGamePosters();renderStationPosters();renderMine();renderSongList();
+  renderGamePosters();renderStationPosters();renderMine();renderSongList();syncDestUI();
   if(previewPoster){$("previewCat").textContent=catLabel(previewPoster.cat)+" · © Rockstar Games";
     var pt2=$("previewTitle");pt2.textContent=posterTitle(previewPoster);
     pt2.dir=(lang==="ar"&&previewPoster.titleAr!==previewPoster.title)?"rtl":"ltr";
@@ -2102,7 +2509,7 @@ function renderStationPosters(){
     return a.name<b.name?-1:a.name>b.name?1:0;
   }).forEach(function(st){
     var b=document.createElement("button");b.type="button";
-    var meta=st.talk?("🎙 "+talkMeta(st)):(playableSongs(st).length+" "+t("fullSongs")+(isPartial(st)?" · "+t("partialOf")+" "+(st.total||stationSongs(st).length):""));
+    var meta=st.talk?("🎙 "+talkMeta(st)+(stationAdded(st).length?" · +"+stationAdded(st).length+" "+t("addedByYou"):"")):(playableSongs(st).length+" "+t("fullSongs")+(isPartial(st)?" · "+t("partialOf")+" "+((st.total||stationSongs(st).length)+stationAdded(st).length):"")+(stationAdded(st).length?" · +"+stationAdded(st).length+" "+t("addedByYou"):""));
     if(logoOf(st)){
       b.className="sp-card has-logo"+(st===current&&!playingMine?" active":"");
       b.innerHTML=artHtml(st,"sp-art")+'<span class="sp-body">'+
@@ -2277,8 +2684,8 @@ $("nextStationBtn").addEventListener("click",function(){stepStation(1)});
 $("prevStationBtn").addEventListener("click",function(){stepStation(-1)});
 $("stationsBtn").addEventListener("click",function(){renderStations($("stationSearch").value||"");openOverlay("stationsOverlay")});
 $("songListBtn").addEventListener("click",function(){$("songSearch").value="";renderSongList();openOverlay("songsOverlay")});
-$("addBtn").addEventListener("click",function(){renderMine();openOverlay("addOverlay")});
-$("mineBtn").addEventListener("click",function(){renderMine();openOverlay("addOverlay")});
+$("addBtn").addEventListener("click",openAddOverlay);
+$("mineBtn").addEventListener("click",openAddOverlay);
 $("shuffleBtn").addEventListener("click",function(){
   shuffle=!shuffle;mineShufflePlayed={};this.setAttribute("aria-pressed",shuffle?"true":"false");
   if(playerReady&&!playingMine&&mode==="yt")try{player.setShuffle(shuffle)}catch(e){}
