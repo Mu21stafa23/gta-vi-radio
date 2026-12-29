@@ -299,6 +299,13 @@ img.now-art,img.songs-art,img.drive-art{object-fit:cover;overflow:hidden;color:t
 .added-play{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;font-family:inherit;font-size:.95rem;cursor:pointer;text-align:start;padding:4px}
 .added-play .ttl{flex:1;min-width:0;overflow-wrap:anywhere}
 .added-play .src{color:var(--faint);font-size:.8rem;display:block}
+.account-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.35);color:var(--ink);font-family:inherit;font-weight:700;font-size:.88rem;padding:8px 14px;cursor:pointer;min-height:40px;max-width:170px}
+.account-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-btn.logged{background:linear-gradient(92deg,var(--pink),var(--orange));border:0;color:#fff}
+.form textarea{width:100%;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.6;padding:12px 14px;outline:none;resize:vertical;word-break:break-all}
+.form textarea:focus{border-color:var(--gold)}
+.acc-divider{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:.85rem;margin:20px 0 4px}
+.acc-divider::before,.acc-divider::after{content:"";flex:1;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -308,6 +315,7 @@ img.now-art,img.songs-art,img.drive-art{object-fit:cover;overflow:hidden;color:t
     <h1 id="appTitle">راديو <span class="en">GTA VI</span> · ليونيدا</h1>
     <div class="top-actions">
       <span class="full-badge" id="fullBadge">أغاني بطولها الكامل ▶</span>
+      <button class="account-btn" id="accountBtn" type="button">👤 <span id="accountBtnLabel">دخول</span></button>
       <div class="lang-toggle" role="group" aria-label="اللغة / Language">
         <button type="button" id="langAr" aria-pressed="true">عربي</button>
         <button type="button" id="langEn" aria-pressed="false">EN</button>
@@ -501,7 +509,7 @@ img.now-art,img.songs-art,img.drive-art{object-fit:cover;overflow:hidden;color:t
       <button class="btn" id="shareListBtn" type="button">🔗 <span id="shareListLabel">انسخ رابط قائمتي</span></button>
       <button class="btn" id="copyTextBtn" type="button">📋 <span id="copyTextLabel">انسخ القائمة كنص</span></button>
     </div>
-    <p class="hint" id="savedNote">أغانيّ محفوظة على الجهاز والمتصفح ده بس، فهتلاقيها لما ترجع من نفس المكان. لو مسحت بيانات المتصفح أو غيّرت جهازك هتحتاج رابط قائمتك — انسخه واحتفظ بيه. مفيش حساب ولا حفظ سحابي لسه.</p>
+    <p class="hint" id="savedNote">قوائمك محفوظة على الجهاز والمتصفح ده. اعمل حساب بالاسم بس من زر «دخول» فوق عشان تحفظ قوائمك باسمك، وخد كود الاسترجاع عشان ترجعها على أي جهاز تاني — من غير باسورد ولا إيميل.</p>
   </div>
 </div>
 
@@ -537,6 +545,48 @@ img.now-art,img.songs-art,img.drive-art{object-fit:cover;overflow:hidden;color:t
     <div class="sub-row" style="margin-top:14px">
       <button class="btn" id="importConfirmBtn" type="button" style="background:linear-gradient(92deg,var(--pink),var(--orange));border:0;color:#fff;font-weight:800">استورد الأغاني</button>
       <button class="btn" id="importCancelBtn" type="button">إلغاء</button>
+    </div>
+  </div>
+</div>
+<!-- name account + recovery code -->
+<div class="overlay" id="accountOverlay" role="dialog" aria-modal="true" aria-label="حسابي">
+  <div class="sheet" style="max-width:560px">
+    <div class="sheet-head"><h2 id="accTitle">👤 حسابي</h2><button class="btn" data-close="accountOverlay" type="button"><span class="close-label">إغلاق</span> ✕</button></div>
+    <div id="accGuest">
+      <p class="sheet-sub" id="accIntro">حساب بالاسم بس — من غير باسورد ولا إيميل. اكتب اسمك وهنحفظ «أغانيّ» والأغاني اللي ضفتها للمحطات تحت اسمك على الجهاز ده، ونديلك كود استرجاع ترجع بيه قوائمك على أي جهاز تاني.</p>
+      <form class="form" id="accLoginForm">
+        <div>
+          <label for="accName" id="accNameLabel">اسمك</label>
+          <div class="url-row">
+            <input id="accName" type="text" maxlength="30" autocomplete="off" placeholder="مثال: مصطفى">
+            <button class="btn" type="submit" id="accLoginBtn" style="background:linear-gradient(92deg,var(--pink),var(--orange));border:0;color:#fff;font-weight:800">اعمل حسابي / ادخل</button>
+          </div>
+        </div>
+        <p class="hint" id="accNameHint">أي اسم يعجبك (حرفين على الأقل). لو الاسم موجود على الجهاز ده هندخّلك على قوائمه على طول، ولو جديد هنعمل حسابك وننقل قوائمك الحالية ليه. مفيش باسورد، فالاسم لوحده مش حماية — قوائمك على جهازك، وكود الاسترجاع معاك انت بس.</p>
+      </form>
+      <div class="acc-divider"><span id="accOrLabel">أو عندك كود استرجاع؟</span></div>
+      <form class="form" id="accRestoreForm">
+        <div>
+          <label for="accCodeInput" id="accCodeLabel">الصق كود الاسترجاع</label>
+          <textarea id="accCodeInput" dir="ltr" rows="3" autocomplete="off" placeholder="GTAVI-…"></textarea>
+        </div>
+        <button class="btn" type="submit" id="accRestoreBtn" style="font-weight:800">🔑 استرجع قوائمي</button>
+      </form>
+    </div>
+    <div id="accUser" style="display:none">
+      <p class="sheet-sub" id="accHello"></p>
+      <p class="controls-label" id="accCodeTitle">🔑 كود الاسترجاع بتاعك</p>
+      <form class="form">
+        <div><textarea id="accCodeBox" dir="ltr" rows="4" readonly aria-label="Recovery code"></textarea></div>
+      </form>
+      <div class="mine-actions">
+        <button class="btn" id="accCopyCodeBtn" type="button" style="background:linear-gradient(92deg,var(--pink),var(--orange));border:0;color:#fff;font-weight:800">📋 <span id="accCopyCodeLabel">انسخ الكود</span></button>
+        <button class="btn" id="accCopyLinkBtn" type="button">🔗 <span id="accCopyLinkLabel">انسخ رابط الاسترجاع</span></button>
+      </div>
+      <p class="hint" id="accCodeHint" style="color:var(--faint);font-size:.85rem;line-height:1.7"></p>
+      <div class="mine-actions">
+        <button class="btn" id="accLogoutBtn" type="button">🚪 <span id="accLogoutLabel">تسجيل خروج</span></button>
+      </div>
     </div>
   </div>
 </div>
@@ -622,7 +672,7 @@ function schedulePlayRetries(){[600,1600].forEach(function(ms){setTimeout(tryRes
 var mySongs=[], storageOk=true;
 try{var raw=localStorage.getItem("gtaViMySongs"); if(raw){var parsedMine=JSON.parse(raw); if(Array.isArray(parsedMine))mySongs=parsedMine.filter(function(x){return x&&x.id&&x.title&&(x.src==="youtube"||x.src==="spotify")});}}catch(e){storageOk=false}
 function cleanSong(x){return{src:x.src,kind:x.kind,id:x.id,title:x.title,author:x.author||"",thumb:x.thumb||"",start:x.start||0}}
-function saveMine(){mineShufflePlayed={};try{localStorage.setItem("gtaViMySongs",JSON.stringify(mySongs.map(cleanSong)));storageOk=true}catch(e){storageOk=false} updateStorageNote();}
+function saveMine(){mineShufflePlayed={};try{localStorage.setItem("gtaViMySongs",JSON.stringify(mySongs.map(cleanSong)));storageOk=true}catch(e){storageOk=false} if(typeof snapshotProfile==="function")snapshotProfile(); updateStorageNote();}
 /* Songs the user added to a station: {stationName:[song,...]}, saved per station
    on this device and part of that station's queue. */
 var stationAdds={}, stationQueueVer={}, addDest="station";
@@ -636,6 +686,7 @@ function stationAdded(st){return stationAdds[(st||current).name]||[]}
 function saveStationAdds(){
   try{var out={};Object.keys(stationAdds).forEach(function(k){if(stationAdds[k].length)out[k]=stationAdds[k].map(cleanSong)});
     localStorage.setItem("gtaViStationSongs",JSON.stringify(out));storageOk=true}catch(e){storageOk=false}
+  if(typeof snapshotProfile==="function")snapshotProfile();
   updateStorageNote();
 }
 function bumpStationQueue(st){var n=(st||current).name;stationQueueVer[n]=(stationQueueVer[n]||0)+1}
@@ -2118,6 +2169,180 @@ $("importCancelBtn").addEventListener("click",function(){
 });
 window.addEventListener("hashchange",checkImportHash);
 
+/* ---------- name account + recovery code (no password, no server) ----------
+   Lists live on this device under the active name (or as guest). The recovery
+   code carries the lists themselves, so pasting it on any device restores
+   them with no account server involved. */
+var profiles={}, activeProfileKey="";
+try{var rawP=localStorage.getItem("gtaViProfiles");if(rawP){var parsedP=JSON.parse(rawP);if(parsedP&&typeof parsedP==="object")profiles=parsedP;}}catch(e){}
+try{activeProfileKey=localStorage.getItem("gtaViActiveProfile")||"";}catch(e){}
+if(activeProfileKey&&!profiles[activeProfileKey])activeProfileKey="";
+function profileKeyOf(name){return String(name||"").trim().replace(/\s+/g," ").toLowerCase()}
+function validMineSong(x){return x&&x.id&&x.title&&(x.src==="youtube"||x.src==="spotify")}
+function cleanStationAdds(obj){
+  var out={};
+  if(obj&&typeof obj==="object")Object.keys(obj).forEach(function(k){
+    if(STATIONS.some(function(st){return st.name===k})&&Array.isArray(obj[k])){
+      var list=obj[k].filter(function(x){return x&&x.id&&x.title&&x.src==="youtube"&&x.kind==="video"});
+      if(list.length)out[k]=list.map(cleanSong);
+    }});
+  return out;
+}
+function stationAddsSnapshot(){
+  var out={};Object.keys(stationAdds).forEach(function(k){if(stationAdds[k].length)out[k]=stationAdds[k].map(cleanSong)});
+  return out;
+}
+function stationAddsCount(){var n=0;Object.keys(stationAdds).forEach(function(k){n+=stationAdds[k].length});return n}
+function persistProfiles(){
+  try{localStorage.setItem("gtaViProfiles",JSON.stringify(profiles));
+      localStorage.setItem("gtaViActiveProfile",activeProfileKey);}catch(e){}
+}
+function snapshotProfile(){
+  if(typeof profiles==="undefined"||!profiles)return;
+  var key=activeProfileKey||"__guest";
+  var prev=profiles[key]||{};
+  profiles[key]={name:prev.name||"",mine:mySongs.map(cleanSong),stations:stationAddsSnapshot()};
+  persistProfiles();
+}
+if(!activeProfileKey&&!profiles["__guest"])snapshotProfile();
+function applyProfileLists(){
+  var p=profiles[activeProfileKey||"__guest"]||{mine:[],stations:{}};
+  mySongs=(Array.isArray(p.mine)?p.mine:[]).filter(validMineSong).map(cleanSong);
+  stationAdds=cleanStationAdds(p.stations||{});
+  STATIONS.forEach(function(st){bumpStationQueue(st)});
+  try{localStorage.setItem("gtaViMySongs",JSON.stringify(mySongs));
+      localStorage.setItem("gtaViStationSongs",JSON.stringify(stationAdds));}catch(e){}
+  persistProfiles();
+  renderMine();renderSongList();syncDestUI();updateStorageNote();
+  if(playingMine)$("listNote").textContent="🎧 "+mySongs.length+" "+t("mineNote");
+  else $("listNote").textContent=listNoteText(current);
+  renderAccount();
+}
+function switchProfile(key){
+  snapshotProfile();
+  activeProfileKey=key;
+  applyProfileLists();
+}
+function packSong(s){return[s.src,s.kind,s.id,s.title,s.author||""]}
+function unpackSongs(arr,stationOnly){
+  if(!Array.isArray(arr))return[];
+  return arr.filter(function(a){
+    return Array.isArray(a)&&(stationOnly?a[0]==="youtube"&&a[1]==="video"
+      :(a[0]==="youtube"||a[0]==="spotify")&&/^(video|playlist|track|album|episode)$/.test(a[1]||""))&&
+      /^[A-Za-z0-9_-]+$/.test(a[2]||"")&&typeof a[3]==="string"&&a[3];
+  }).map(function(a){
+    return{src:a[0],kind:a[1],id:a[2],title:String(a[3]).slice(0,200),
+      author:String(a[4]||"").slice(0,120),thumb:"",start:0};
+  }).slice(0,500);
+}
+function recoveryCode(){
+  var p=profiles[activeProfileKey];if(!p)return"";
+  var data={v:1,n:p.name,m:mySongs.map(packSong),s:{}};
+  Object.keys(stationAdds).forEach(function(k){if(stationAdds[k].length)data.s[k]=stationAdds[k].map(packSong)});
+  return"GTAVI-"+btoa(unescape(encodeURIComponent(JSON.stringify(data))))
+    .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function parseRecovery(text){
+  var m=String(text||"").match(/GTAVI-([A-Za-z0-9_-]+)/);
+  if(!m)return null;
+  try{
+    var b64=m[1].replace(/-/g,"+").replace(/_/g,"/");
+    while(b64.length%4)b64+="=";
+    var data=JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if(!data||typeof data.n!=="string"||!profileKeyOf(data.n))return null;
+    var stations={};
+    if(data.s&&typeof data.s==="object")Object.keys(data.s).forEach(function(k){
+      if(STATIONS.some(function(st){return st.name===k})){
+        var list=unpackSongs(data.s[k],true);
+        if(list.length)stations[k]=list;
+      }});
+    return{name:data.n.trim().replace(/\s+/g," ").slice(0,30),
+      mine:unpackSongs(data.m,false),stations:stations};
+  }catch(e){return null}
+}
+function restoreFromCode(text){
+  var data=parseRecovery(text);
+  if(!data){toast(t("accBadCode"));return false}
+  var key=profileKeyOf(data.name);
+  snapshotProfile();
+  var existing=profiles[key];
+  var mine=existing&&Array.isArray(existing.mine)?existing.mine.filter(validMineSong).map(cleanSong):[];
+  data.mine.forEach(function(s){
+    if(!mine.some(function(x){return x.src===s.src&&x.kind===s.kind&&x.id===s.id}))mine.push(s)});
+  var stations=existing?cleanStationAdds(existing.stations||{}):{};
+  Object.keys(data.stations).forEach(function(k){
+    stations[k]=stations[k]||[];
+    data.stations[k].forEach(function(s){
+      if(!stations[k].some(function(x){return x.id===s.id}))stations[k].push(s)});
+  });
+  profiles[key]={name:data.name,mine:mine,stations:stations};
+  activeProfileKey=key;
+  applyProfileLists();
+  toast(t("accRestored").replace("{name}",data.name));
+  return true;
+}
+function loginWithName(raw){
+  var name=String(raw||"").trim().replace(/\s+/g," ");
+  if(name.length<2){toast(t("accNameShort"));return}
+  name=name.slice(0,30);
+  var key=profileKeyOf(name);
+  if(profiles[key]){
+    switchProfile(key);
+    toast(t("accWelcomeBack").replace("{name}",profiles[key].name));
+  }else{
+    snapshotProfile();
+    profiles[key]={name:name,mine:mySongs.map(cleanSong),stations:stationAddsSnapshot()};
+    activeProfileKey=key;
+    persistProfiles();renderAccount();
+    toast(t("accCreated").replace("{name}",name));
+  }
+}
+function renderAccount(){
+  var p=activeProfileKey?profiles[activeProfileKey]:null;
+  var btn=$("accountBtn"),lbl=$("accountBtnLabel");
+  if(lbl)lbl.textContent=p?p.name:t("accBtn");
+  if(btn){btn.classList.toggle("logged",!!p);btn.setAttribute("aria-label",p?p.name:t("accBtn"))}
+  setText("accTitle","accTitle");setText("accIntro","accIntro");
+  setText("accNameLabel","accNameLabel");setText("accLoginBtn","accLoginBtn");
+  setText("accNameHint","accNameHint");setText("accOrLabel","accOrLabel");
+  setText("accCodeLabel","accCodeLabel");setText("accRestoreBtn","accRestoreBtn");
+  setText("accCodeTitle","accCodeTitle");setText("accCopyCodeLabel","accCopyCode");
+  setText("accCopyLinkLabel","accCopyLink");setText("accCodeHint","accCodeHint");
+  setText("accLogoutLabel","accLogout");
+  var nameInput=$("accName");if(nameInput)nameInput.placeholder=t("accNamePh");
+  $("accGuest").style.display=p?"none":"";
+  $("accUser").style.display=p?"":"none";
+  if(p){
+    $("accHello").textContent=t("accHello").replace("{name}",p.name)
+      .replace("{n}",mySongs.length).replace("{s}",stationAddsCount());
+    $("accCodeBox").value=recoveryCode();
+  }
+  $("accountOverlay").setAttribute("aria-label",t("accTitle"));
+}
+$("accountBtn").addEventListener("click",function(){renderAccount();openOverlay("accountOverlay")});
+$("accLoginForm").addEventListener("submit",function(e){
+  e.preventDefault();loginWithName($("accName").value);$("accName").value="";
+});
+$("accRestoreForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  if(restoreFromCode($("accCodeInput").value))$("accCodeInput").value="";
+});
+$("accCopyCodeBtn").addEventListener("click",function(){copyText(recoveryCode(),t("accCopiedCode"))});
+$("accCopyLinkBtn").addEventListener("click",function(){
+  copyText("https://gtavi-radio.vercel.app/#restore="+recoveryCode(),t("accCopiedLink"));
+});
+$("accLogoutBtn").addEventListener("click",function(){
+  switchProfile("");
+  toast(t("accLoggedOut"));
+});
+function checkRestoreHash(){
+  var m=(location.hash||"").match(/#restore=([A-Za-z0-9_-]+)/);
+  if(!m)return;
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  if(restoreFromCode(m[1])){renderAccount();openOverlay("accountOverlay")}
+}
+window.addEventListener("hashchange",checkRestoreHash);
+
 
 /* ---------- Arabic / English ---------- */
 var lang="ar";
@@ -2217,7 +2442,7 @@ playlistImported:"اتستوردت {n} أغنية من القائمة ({d} كا�
 playlistCapped:"(استوردنا أول 50 أغنية بس)",
 playlistFallback:"ما قدرتش أفكّ القائمة لأغاني منفصلة، ضفتها كقائمة واحدة بتشتغل كاملة.",
 savedOnDevice:"محفوظة على جهازك",savedToast:"اتحفظت على جهازك، هتلاقيها لما ترجع 🎧",
-savedNote:"أغانيّ والأغاني المضافة للمحطات محفوظة على الجهاز والمتصفح ده بس، فهتلاقيها لما ترجع من نفس المكان. رابط قائمتك بيحفظ «أغانيّ» لو غيّرت جهازك — انسخه واحتفظ بيه. مفيش حساب ولا حفظ سحابي لسه.",
+savedNote:"قوائمك محفوظة على الجهاز والمتصفح ده. اعمل حساب بالاسم بس من زر «دخول» فوق عشان تحفظ قوائمك باسمك، وخد كود الاسترجاع عشان ترجعها على أي جهاز تاني — من غير باسورد ولا إيميل.",
 shareList:"انسخ رابط قائمتي",copyTextList:"انسخ القائمة كنص",
 copiedLink:"اتنسخ رابط قائمتك 🔗 — احتفظ بيه أو ابعته لأي جهاز تاني عشان تستورد أغانيك.",
 copiedText:"اتنسخت القائمة كنص 📋",copyFail:"النسخ التلقائي مش متاح — انسخ النص اللي ظهر تحت يدويًا.",
@@ -2235,7 +2460,24 @@ playlistToMine:"القائمة دي اتضافت كاملة في «أغانيّ�
 findingWorkingVersion:"بندور على نسخة شغالة من نفس الأغنية… 🔍",
 foundWorkingVersion:"لقينا نسخة شغالة ✓ ",
 tapPlayRetry:"الأغنية جاهزة — اضغط ▶ الكبير للتشغيل.",
-savedTapRetry:"الأغنية محفوظة — اضغط ▶ للمحاولة تاني."},
+savedTapRetry:"الأغنية محفوظة — اضغط ▶ للمحاولة تاني.",
+accBtn:"دخول",accTitle:"👤 حسابي",
+accIntro:"حساب بالاسم بس — من غير باسورد ولا إيميل. اكتب اسمك وهنحفظ «أغانيّ» والأغاني اللي ضفتها للمحطات تحت اسمك على الجهاز ده، ونديلك كود استرجاع ترجع بيه قوائمك على أي جهاز تاني.",
+accNameLabel:"اسمك",accNamePh:"مثال: مصطفى",accLoginBtn:"اعمل حسابي / ادخل",
+accNameHint:"أي اسم يعجبك (حرفين على الأقل). لو الاسم موجود على الجهاز ده هندخّلك على قوائمه على طول، ولو جديد هنعمل حسابك وننقل قوائمك الحالية ليه. مفيش باسورد، فالاسم لوحده مش حماية — قوائمك على جهازك، وكود الاسترجاع معاك انت بس.",
+accOrLabel:"أو عندك كود استرجاع؟",accCodeLabel:"الصق كود الاسترجاع",accRestoreBtn:"🔑 استرجع قوائمي",
+accHello:"أهلًا {name} 👋 قوائمك محفوظة تحت اسمك على الجهاز ده: {n} أغنية في «أغانيّ» و{s} أغنية مضافة للمحطات. هتلاقيها كل ما ترجع، وكود الاسترجاع تحت بينقلها لأي جهاز تاني.",
+accCodeTitle:"🔑 كود الاسترجاع بتاعك",accCopyCode:"انسخ الكود",accCopyLink:"انسخ رابط الاسترجاع",
+accCodeHint:"احتفظ بالكود ده في ملاحظاتك أو صوّره — هتلاقيه هنا في أي وقت وانت داخل بحسابك. الكود شايل قوائمك كلها جواه وبيتحدّث كل ما تضيف أغاني، فانسخه تاني بعد الإضافات عشان يبقى معاك أحدث نسخة. أي حد معاه الكود يقدر يسترجع قوائمك، فما تبعتهوش لحد. ولو ضاع الكود ومسحت بيانات المتصفح، مفيش طريقة نرجّع بيها القوائم — لأنه مفيش إيميل ولا باسورد.",
+accLogout:"تسجيل خروج",
+accCreated:"اتعمل حسابك يا {name} 🎧 قوائمك بقت محفوظة باسمك — انسخ كود الاسترجاع واحتفظ بيه.",
+accWelcomeBack:"أهلًا بيك تاني يا {name} 👋 قوائمك جاهزة.",
+accRestored:"اتسترجعت قوائم {name} 🎧 أهلًا بيك.",
+accBadCode:"الكود ده مش مظبوط — اتأكد إنك لصقته كامل زي ما نسخته.",
+accNameShort:"اكتب اسم من حرفين على الأقل.",
+accCopiedCode:"اتنسخ كود الاسترجاع 🔑 — احتفظ بيه في مكان آمن.",
+accCopiedLink:"اتنسخ رابط الاسترجاع 🔗 — افتحه على أي جهاز تاني وترجع قوائمك.",
+accLoggedOut:"سجّلت خروج. قوائم حسابك محفوظة على الجهاز ده، ودلوقتي انت على قوائم الضيف."},
 en:{title:"GTA VI Radio — Listen to All Leonida Stations | راديو GTA 6",appTitle:'<span class="en">GTA VI</span> Radio · Leonida',
 fullBadge:"Full-length songs ▶",gamePosters:"🖼 Game Posters",
 gamePostersCount:"22 official artworks + 9 cover panels — 2 printable posters: cover art & Leonida map",
@@ -2308,7 +2550,7 @@ playlistImported:"Imported {n} songs from the playlist ({d} were already there)"
 playlistCapped:"(only the first 50 songs were imported)",
 playlistFallback:"Could not split the playlist into separate songs, added it as one full playlist.",
 savedOnDevice:"saved on your device",savedToast:"saved on your device, you will find it when you come back 🎧",
-savedNote:"My Songs and station-added songs are saved on this device and browser only, so you will find them when you come back here. Your list link keeps My Songs if you change device — copy it and keep it. No account or cloud saving yet.",
+savedNote:"Your lists are saved on this device and browser. Create a name-only account from the Log in button at the top to keep your lists under your name, and take your recovery code to bring them back on any other device — no password, no email.",
 shareList:"Copy my list link",copyTextList:"Copy list as text",
 copiedLink:"Your list link is copied 🔗 — keep it or send it to another device to import your songs.",
 copiedText:"List copied as text 📋",copyFail:"Auto-copy is not available — copy the text shown below manually.",
@@ -2326,7 +2568,24 @@ playlistToMine:"This playlist was added in full to My Songs: ",
 findingWorkingVersion:"Finding a working version of the same song… 🔍",
 foundWorkingVersion:"Found a working version ✓ ",
 tapPlayRetry:"The song is ready — tap the big ▶ to play.",
-savedTapRetry:"Song saved — tap ▶ to try again."}};
+savedTapRetry:"Song saved — tap ▶ to try again.",
+accBtn:"Log in",accTitle:"👤 My account",
+accIntro:"An account with just your name — no password, no email. Type your name and we save My Songs and the songs you added to stations under your name on this device, and give you a recovery code that brings your lists back on any other device.",
+accNameLabel:"Your name",accNamePh:"e.g. Mustafa",accLoginBtn:"Create my account / Log in",
+accNameHint:"Any name you like (at least 2 characters). If the name already exists on this device we log you straight into its lists; if it is new we create your account and move your current lists into it. There is no password, so the name alone is not protection — your lists live on your device, and the recovery code is yours alone.",
+accOrLabel:"Or do you have a recovery code?",accCodeLabel:"Paste your recovery code",accRestoreBtn:"🔑 Restore my lists",
+accHello:"Hi {name} 👋 Your lists are saved under your name on this device: {n} songs in My Songs and {s} songs added to stations. You will find them whenever you come back, and the recovery code below moves them to any other device.",
+accCodeTitle:"🔑 Your recovery code",accCopyCode:"Copy the code",accCopyLink:"Copy recovery link",
+accCodeHint:"Keep this code in your notes or screenshot it — you can always find it here while you are logged in. The code carries all your lists inside it and updates as you add songs, so copy it again after adding songs to keep the newest version. Anyone with the code can restore your lists, so do not send it to anyone. If the code is lost and you clear your browser data, there is no way to bring the lists back — there is no email or password.",
+accLogout:"Log out",
+accCreated:"Your account is ready, {name} 🎧 Your lists are now saved under your name — copy your recovery code and keep it safe.",
+accWelcomeBack:"Welcome back, {name} 👋 Your lists are ready.",
+accRestored:"{name}'s lists are restored 🎧 Welcome.",
+accBadCode:"That code does not look right — make sure you pasted it in full, exactly as copied.",
+accNameShort:"Type a name with at least 2 characters.",
+accCopiedCode:"Recovery code copied 🔑 — keep it somewhere safe.",
+accCopiedLink:"Recovery link copied 🔗 — open it on any other device and your lists come back.",
+accLoggedOut:"Logged out. Your account lists stay saved on this device; you are now on the guest lists."}};
 function t(k){return (I18N[lang]&&I18N[lang][k])||I18N.ar[k]||k}
 function setText(id,key){var el=$(id);if(el)el.textContent=t(key)}
 function applyLang(l){
@@ -2412,6 +2671,7 @@ function applyLang(l){
   }
   syncStationChrome();syncModeButtons();renderStations($("stationSearch").value||"");
   renderGamePosters();renderStationPosters();renderMine();renderSongList();syncDestUI();
+  if(typeof renderAccount==="function")renderAccount();
   if(previewPoster){$("previewCat").textContent=catLabel(previewPoster.cat)+" · © Rockstar Games";
     var pt2=$("previewTitle");pt2.textContent=posterTitle(previewPoster);
     pt2.dir=(lang==="ar"&&previewPoster.titleAr!==previewPoster.title)?"rtl":"ltr";
@@ -2719,6 +2979,7 @@ applyLang(lang);
 renderMine();updateStorageNote();
 updateMediaMetadata(true);updatePlaybackState();
 checkImportHash();
+checkRestoreHash();
 </script>
 </body>
 </html>
