@@ -62,6 +62,8 @@ body{margin:0;color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans
 .stage{margin-top:14px;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9;position:relative}
 .stage iframe{width:100%;height:100%;border:0;display:block}
 .stage .spotify-frame{height:100%}
+#spotifyHolder{width:100%;height:100%}
+#spotifyHolder iframe{width:100%;height:100%}
 .cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;border:0;width:100%;font-family:inherit;color:#fff;transition:background .4s}
 .cover .init{font-family:Archivo,sans-serif;font-weight:900;font-size:clamp(3rem,14vw,4.8rem);text-shadow:0 6px 30px rgba(0,0,0,.5);direction:ltr}
 .cover .bigplay{width:78px;height:78px;border-radius:50%;background:linear-gradient(135deg,var(--pink),var(--orange));display:flex;align-items:center;justify-content:center;font-size:2rem;box-shadow:0 14px 36px rgba(255,46,136,.45)}
@@ -76,7 +78,7 @@ body{margin:0;color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans
 .song-btn{flex:1;font-size:1.5rem;min-height:68px}
 .play-btn{flex:1.4;background:linear-gradient(92deg,var(--pink),var(--orange));border:0;color:#fff;font-size:1.7rem;min-height:68px;font-weight:700}
 .sub-row{display:flex;gap:10px;margin-top:10px}
-.sub-row .btn{flex:1}
+.sub-row .btn{flex:1;padding:10px 6px}
 .btn[aria-pressed="true"]{background:rgba(46,230,214,.18);border-color:rgba(46,230,214,.6);color:var(--cyan)}
 .station-row{display:flex;gap:10px}
 .shoulder{font-family:Archivo,sans-serif;font-weight:900;letter-spacing:.05em;width:76px;flex:none;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.05));box-shadow:inset 0 -3px 0 rgba(0,0,0,.35);min-height:60px}
@@ -237,6 +239,7 @@ body.has-bg .reset-bg{display:inline-block}
 .hud-pill{min-height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(8,3,18,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;font-family:inherit;font-weight:700;font-size:.85rem;padding:7px 14px;cursor:pointer}
 .hud-pill:active{transform:scale(.96)}
 .hud-pill.primary{background:linear-gradient(92deg,rgba(255,46,136,.88),rgba(255,138,61,.88));border:0}
+.hud-pill[aria-pressed="true"]{background:rgba(46,230,214,.30);border-color:rgba(46,230,214,.85);color:#fff}
 .hud-toast{display:none;pointer-events:none;max-width:94vw;text-align:center;font-size:.82rem;font-weight:700;line-height:1.5;color:#fff;background:rgba(8,3,18,.72);border:1px solid rgba(46,230,214,.55);border-radius:14px;padding:8px 14px}
 .hud-toast.show{display:block}
 .hud-credit{pointer-events:auto;max-width:94vw;text-align:center;font-size:.68rem;line-height:1.5;color:rgba(255,255,255,.8);text-decoration:none;text-shadow:0 1px 6px #000;background:rgba(8,3,18,.35);border-radius:999px;padding:2px 10px}
@@ -340,6 +343,7 @@ img.now-art,img.songs-art,img.drive-art{object-fit:cover;overflow:hidden;color:t
         <small id="coverHint">اضغط للتشغيل — أغاني كاملة</small>
       </button>
       <div id="ytHolder" style="width:100%;height:100%"></div>
+      <div id="spotifyHolder" style="display:none"></div>
       <iframe class="spotify-frame" id="spotifyFrame" title="مشغّل Spotify" style="display:none" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
     </div>
 
@@ -351,6 +355,7 @@ img.now-art,img.songs-art,img.drive-art{object-fit:cover;overflow:hidden;color:t
     </div>
     <div class="sub-row">
       <button class="btn" id="shuffleBtn" type="button" aria-pressed="false">🔀 <span id="shuffleLabel">عشوائي</span></button>
+      <button class="btn" id="repeatBtn" type="button" aria-pressed="true" aria-label="تكرار القائمة من الأول">🔁 <span id="repeatLabel">تكرار · شغال</span></button>
       <button class="btn" id="songListBtn" type="button">🎶 <span id="songListLabel">قائمة الأغاني</span></button>
     </div>
 
@@ -543,6 +548,7 @@ img.now-art,img.songs-art,img.drive-art{object-fit:cover;overflow:hidden;color:t
   <div class="hud-bottom">
     <div class="hud-pills">
       <button type="button" class="hud-pill primary" id="driveChangeVideoBtn">🔀 <span id="driveChangeVideoLabel">غيّر الفيديو</span></button>
+      <button type="button" class="hud-pill" id="driveRepeatBtn" aria-pressed="true" aria-label="تكرار القائمة من الأول">🔁 <span id="driveRepeatLabel">تكرار · شغال</span></button>
       <button type="button" class="hud-pill" id="driveSongListBtn">🎶 <span id="driveSongListLabel">قائمة الأغاني</span></button>
       <button type="button" class="hud-pill" id="driveStationsBtn">📻 <span id="driveStationsLabel">المحطات</span></button>
     </div>
@@ -552,6 +558,7 @@ img.now-art,img.songs-art,img.drive-art{object-fit:cover;overflow:hidden;color:t
 </div>
 
 <script src="https://www.youtube.com/iframe_api"></script>
+<script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
 <script>
 /* Per-song lists verified 2026-12-29 from gta6soundtrack.com station pages; missing tracks completed 2026-12-29 with same-song/same-artist YouTube uploads verified via oEmbed (official audio/Topic/lyric or game-rip upload). Remaining null ids have no embeddable standalone YouTube upload (reason in song[2]). Talk stations play full-station broadcasts with chapter timestamps (WKTT Yo0JCZsmN4E; The Wipe XuY_eGGcyWw — primary ur_PsGA1D4U is age-gated, same length/chapters, kept as backup). Game Songs = additional/mission/trailer/album tracks, song=[title,id,category,noteAr,noteEn]. */
 var STATIONS=[{"name":"Cocoteo FM","genre":"لاتيني حديث — ريغيتون وديمبو وباشاتا","hosts":"El Martillo (Bad Bunny) و La Gata (RaiNao)","hue":[322,18],"spotify":"37i9dQZF1DXbPiTvBXRA4K","radioYt":"_suYC9xH3OE","radioChapters":[[0,"Largate — Helado Negro, Kali Uchis"],[215,"Girl — Myke Towers"],[500,"Sandunguea — Arca"],[672,"Besito — Judeline"],[953,"Malvada — BB Trickz"],[1080,"Canalla — El Chaval de la Bachata, Romeo Santos"],[1409,"Otra Noche en Miami — Bad Bunny"],[1657,"El Makinon — Karol G, Mariah Angeliq"],[1922,"Hecho Para Ti — Latin Mafia, Omar Apollo"],[2196,"Suzuki — Fuerza Regida"],[2293,"Ni Le Cabe — Young Miko"],[2460,"The Bet — MJ Nebreda"],[2701,"Untouchable — Don Omar"],[2874,"Se Me Nota — Bone Thugs-n-Harmony, Chimbala, Omega"],[3040,"Candy — ROSALÍA"],[3228,"Nuestra Song — Elvis Crespo"],[3562,"Dubai — CA7RIEL, Paco Amoroso"],[3742,"X — Jhayco"],[3925,"Si Es Trucho Es Trucho — Axel Rulay, El Alfa, Farruko"],[4178,"Chorrito Pa Las Animas — Feid"],[4411,"Mariposas en el Stomago — El Laberinto del Coco, Rainao"],[4647,"EoO — Bad Bunny"],[4849,"La Mama de la Mama — CJ, El Alfa, El Cherry Scom"],[5074,"Suave Mix (Blass Remix) — Calle 13"],[5389,"Mojabi Ghost — Bad Bunny, Tainy"],[5628,"Amanece — Anuel AA, Haze"],[5813,"Celos — Bulin 47, Tokischa"],[5963,"Sin Dormir — Slow Jamz"],[6238,"Pepas — Farruko"],[6523,"Macacoa — Rauw Alejandro"]],"total":30,"songs":[["Se Me Nota (Agárrame) — Chimbala & Omega","yxlE4alDecE"],["EoO — Bad Bunny","myDIeOjqQos"],["Si Es Trucho Es Trucho (Remix) — Axel Rulay feat. Farruko & El Alfa","KktT_jxfR8s"],["Canalla — Romeo Santos & El Chaval de la Bachata","8zcZC4HVr68"],["Suzuki — Fuerza Regida","Fo00bEHNezY"],["Macacoa 2000 — Rauw Alejandro","76R2Q9vObqI"],["X — JHAYCO","fjBIV9aCZAU"],["Sandunguea — Arca","iuDkLDeGaus"],["Largate — Kali Uchis & Helado Negro","Dha8EiVYIkw"],["Girl — Myke Towers","5VOP0A491sg"],["Ni Le Cabe — Young Miko","wkEnSsnN_nE"],["Amanece — Anuel AA & Haze","gEGd-vR--Jw"],["Otra Noche en Miami — Bad Bunny","hoQmSA6MRAk"],["Intocable — Don Omar","To-Ho9VZAmY"],["Mojabi Ghost — Tainy & Bad Bunny","O1wUdB7MQbI"],["Suave Mix (Blass Remix) — Calle 13","02vVnVJqID0"],["Mariposas en el Estómago — RaiNao & El Laberinto del Coco","htK5hV5BtlU"],["Pepas — Farruko","y8trd3gjJt0"],["Malvada — Bb Trickz","T0TYa76Se8w"],["Dumbai — CA7RIEL & Paco Amoroso","iwsW0xR3yeI"],["La Mamá de la Mamá — El Alfa, CJ, Chael Produciendo & El Cherry Scom","KyHydeZuBlc"],["Nuestra Canción — Elvis Crespo","wlNplxA_OgA"],["CHORRITO PA LAS ANIMAS — FEID","sTfHzp8WP24"],["Besito — Judeline","Okgnn3f5Y1o"],["EL MAKINON — KAROL G & Mariah Angeliq","2jYEz66J_J4"],["Hecho para ti — Latin Mafia & Omar Apollo","LKs4eq6dwJQ"],["La Pari — MJ Nebreda","iVql3pstxlc"],["CANDY — ROSALÍA","MkR7NC-HNCA"],["Sin Dormir — Slow Jamz","TDhgfjp9wQ8"],["CELOS — Tokischa & Bulin 47","s2Zrmd8Men4"]]},{"name":"Flash FM","genre":"بوب","hosts":"Robyn و Alex Consani","hue":[330,265],"spotify":"37i9dQZF1DWW3zGGXBB1qW","total":80,"songs":[["Mine O' Mine — Aluna & Jayda G","qBMePC_Xndk"],["Good Ones — Charli xcx","kjAuUXdSFaM"],["Electric Feel — MGMT","MmZexg8sxyk"],["Midnight Sun (Girls Trip) — Zara Larsson & PinkPantheress","N1o-jptI974"],["Sexy Magic — CA7RIEL & Paco Amoroso, PinkPantheress, Fred again.. & Etienne de Crécy","VBKnzlBP95A"],["Last Thing You Need — Morgan Wallen","9leAwpph-xs"],["Blood in Your Eyes — Tove Lo","UqdOZmMQfSk"],["Go Easy — Dua Lipa","Cq4G5D_Ct9A"],["Power Trip — JENNIE","HSC-U1Slpnc"],["Fast Emotion — Zara Larsson","HN1CvKvO8FU"],["Sweet Like Candy — Camila Cabello","HeIbYC05QZI"],["TRDWFE — Rina Sawayama","cHMbg8cgQpw"],["All Again — Rose Gray","3KqPjzeClX8"],["Crazy For You — Lana Del Rey","UIq7S0y2xMg"],["Love Sex Magic — Ciara & Justin Timberlake","raB8z_tXq7A"],["Spinning Around — Kylie Minogue","t1DWBKk5xHQ"],["Hold On, We're Going Home — Drake","GxgqpCdOKak"],["Lazy — X-Press 2 feat. David Byrne","2VWQeeXqlPI"],["Fame Is a Gun — Addison Rae","TkwZ2uQu2hE"],["Gabriela — KATSEYE","co-TFLbaZAE"],["Break Free — Ariana Grande","L8eRzOYhLuw"],["Hot To Go! — Chappell Roan","xaPNR-_Cfn0"],["Earthquake — JISOO","2V6lvCUPT8I"],["Houdini — Dua Lipa","suAR1PYFNYA"],["Lunch — Billie Eilish","MB3VkzPdgLA"],["Wanderlust — The Weeknd","kygPUxOs03c"],["Dare — Gorillaz","uAOR6ib95kQ"],["Crush — Jennifer Paige","hYGJel4SsAs"],["Around the World — Daft Punk","K0HSD_i2DvA"],["Forever More — Moloko","X9j_IreT5yI"],["Feels — Calvin Harris feat. Pharrell, Katy Perry & Big Sean","ozv4q2ov3Mk"],["Give Me All Your Luvin' — Madonna feat. Nicki Minaj & M.I.A.","cItHOl5LRWg"],["Lost — Frank Ocean","mXAiTLXxi44"],["Sports Car — Tate McRae","7InTkBxPtK4"],["Motivation — Kelly Rowland feat. Lil Wayne","s1XozsBN5Z4"],["Someday — Mariah Carey","XYWcL4kREgI"],["Mr Cool — Kenya Grace","m4ysmqJcmZc"],["Persuasive — Doechii & SZA","ES9CqKPkdeU"],["Prove It to You — Brittany Howard","StNb210Z_vo"],["No Rain, No Flowers — The Black Keys","F5Y4st_XMFk"],["Oyster — Chloe Moriondo","aR0EVdv-azQ"],["Adventure of a Lifetime — Coldplay","QtXby3twMmI"],["Pumped Up Kicks — Foster the People","SDTZ7iX4vTQ"],["Fastlove, Pt. 1 — George Michael","nllpoTmFQ6M"],["Strict Machine — Goldfrapp","YeawPUpTHJA"],["Rich Girl — Gwen Stefani feat. Eve","9rlNpWYQunY"],["Move Your Body — Xpansions","cb94ti882f4"],["Wild Ones — Jessie Murph & Jelly Roll","MVDJxMxzTL0"],["D.V.N.O. — Justice","eLOtl3nLR7Q"],["Friends — Justin Bieber feat. BloodPop","ctfLLsD84vk"],["Tenderoni — Kele","bdQioZHYpvQ"],["Bulletproof — La Roux","Kk8eJh4i8Lo"],["Green Light — Lorde","Cyf5QjYmB40"],["Lean On — Major Lazer","YqeW9_5kURI"],["Candy — Mandy Moore","NkVsJGl5d6E"],["good 4 u — Olivia Rodrigo","gNi_6U5Pm_o"],["1901 — Phoenix","36_4xjLFjM0"],["Blow My Mind (CA7RIEL & Paco Amoroso Version) — Robyn, CA7RIEL & Paco Amoroso","UEM5-0dc-TQ"],["Show Me Love — Robyn","bhWEI6-_w9E"],["People Watching — Sam Fender","5cXCUp6j5M8"],["Disparate Youth — Santigold","mIMMZQJ1H6E"],["Cheap Thrills — Sia","nEIHHydwec8"],["Inner Smile — Texas","DfzbVTQE3iw"],["That's Not My Name — The Ting Tings","v1c2OfAzDTI"],["Heat — Tove Lo & SG Lewis","dtFXTtk2MPM"],["Girls — TSHA feat. Rose Gray","FDO3m-XM0eU"],["Cool Kids — Echosmith","SSCzDykng4g"],["DJ Got Us Fallin' in Love — Usher feat. Pitbull","C-dvTjK_07c"],["Shine — Booty Luv","f-T-9wT8iIQ"],["Cola — CamelPhat & Elderbrook","LcNXG-6SqWA"],["Run Away With Me — Carly Rae Jepsen","TeccAtqd5K8"],["Jaded — Disclosure","zjVSewbKllk"],["Be Her — Ella Langley","Dg47eNL_Usw"],["Only Happy When It Rains — Garbage","GpBFOJ3R0M4"],["What You Waiting For? — Gwen Stefani","yWA4uJOXF-g"],["Turn Me On — Kevin Lyttle","GP3Exc5tCtc"],["Unwritten — Natasha Bedingfield","b7k0a5hYnSI"],["Got Your Money — Ol' Dirty Bastard & Kelis","3xTFHRqbAN0"],["So Hot — Prospa feat. Halsey","B7kBBi6UIZk"],["Lemon — U2","KEcx9F_FW2U"]]},{"name":"Vice City FM","genre":"بوب التمانينات ونيو ويف","hosts":"DJ Al (\"Weird Al\" Yankovic) و Madame Brigitte","hue":[285,200],"spotify":"37i9dQZF1DWX5C5DqVMcOk","total":71,"songs":[["Hot Together — The Pointer Sisters","H3Aay-47ZT0"],["Everybody Have Fun Tonight — Wang Chung","BoXu6QmxpJE"],["People Are People — Depeche Mode","MzGnX-MbYE4"],["Cars and Girls — Prefab Sprout","jEJdfDD4dVg"],["Wild Heart — Stevie Nicks","sVz1e6gzH3Q"],["Lips Like Sugar — Echo & The Bunnymen","9hGcJA8fXvU"],["Name and Number — Curiosity Killed the Cat","XzH2rnQB3YA"],["A Good Heart — Feargal Sharkey","jjL_tpjv5yA"],["Thieves Like Us — New Order","ROdJIa4q2pE"],["Kiss and Tell — Bryan Ferry","rp1lHx8vCgc"],["Loverboy — Billy Ocean","bW6vNbGGTJE"],["Shattered Dreams — Johnny Hates Jazz","ctwqa3QCwMw"],["We Don't Have to Take Our Clothes Off — Jermaine Stewart","PZd10c4u2jw"],["Miss Me Blind — Culture Club","hFVuuRxM2VU"],["What's on Your Mind (Pure Energy) — Information Society","ijAYN9zVnwg"],["Who Found Who — Jellybean feat. Elisa Fiorillo","IVbNZFE_Sl0"],["All Night Long (All Night) — Lionel Richie","nqAvFx3NxUM"],["Vanity Kills — ABC","QJOYTZ6kr8M"],["State of Independence — Donna Summer","aYW2o4uf504"],["Good Thing — Fine Young Cannibals","_DDi3mTIOsE"],["Precious Little Diamond — Fox the Fox","DduoUGmxuqA"],["Things Can Only Get Better — Howard Jones","-OO9LloDSJo"],["Steppin' Out — Joe Jackson","PJwt2dxx9yg"],["Words — Missing Persons","21MTd8GHHLs"],["If You Leave — Orchestral Manoeuvres in the Dark","EPmTGFg06zA"],["Infatuation — Rod Stewart","m1jVrXo_r6Q"],["Valerie — Steve Winwood","cbKNICg-REA"],["You Might Think — The Cars","3dOx510kyOs"],["Love on Your Side — Thompson Twins","fAPu6fN_ypQ"],["We Don't Need Another Hero (Thunderdome) — Tina Turner","JgFZr2U7U4o"],["Bridge to Your Heart — Wax","KEnJjdyIgaY"],["Wishing (If I Had a Photograph of You) — A Flock Of Seagulls","opkzgLMH5MA"],["Fake — Alexander O'Neal","vN1RYACiXNs"],["Imagination — Belouis Some","Yu2fOtMDEXY"],["E = MC2 — Big Audio Dynamite","3w2rBHtzqpE"],["Flesh For Fantasy — Billy Idol","dw1oM7LBbxE"],["Don't Tell Me — Blancmange","ukLGrA2ryYY"],["Searching — Change","-MmKCGGecS4"],["Working With Fire And Steel — China Crisis","z355fLXBOSI"],["Crime Pays — Daryl Hall & John Oates","DWvbaDSNVTE"],["She Works Hard For The Money — Donna Summer","N8EkGUm9q_A"],["Kiss The Bride — Elton John","tkmwVDLMZNk"],["Sometimes — Erasure","S1a8QABKNo0"],["Land Of Confusion — Genesis","Yq7FKO5DlV0"],["Another Life — Kano","IDRQ5fquzPk"],["I'm Alright — Kenny Loggins","1rmPckNvD3E"],["Bakerman — Laid Back","rmXJt9oCjQ4"],["White Horse — Laid Back","mlYJf6CJXV8"],["Dancing On The Ceiling — Lionel Richie","ovo6zwv6DX4"],["Blow the House Down — Living In A Box","Mf1y7_KZW20"],["Break My Stride — Matthew Wilder","B4c_SkROzzo"],["Dr. Beat — Miami Sound Machine","nAEil3_D03k"],["When The Lights Go Out — Naked Eyes","1wDYPhAlv-o"],["Duel (Bittersweet) The Third Side Face To Face — Propaganda","MdbSY_hOqzQ"],["Heartbeat — Red 7","Jjx-01tDvI0"],["I Didn't Mean To Turn You On — Robert Palmer","lyNa-ReeZc8"],["Alive and Kicking — Simple Minds","ljIQo1OHkTI"],["Love Song — Simple Minds","W_H7QykJ53g"],["Money's Too Tight (To Mention) — Simply Red","DrUB0g8Vjgg"],["Winners — Stanley Clarke & George Duke","Ozf3PNgtBA4"],["If You Love Somebody Set Them Free — Sting","LSGl3d4KOMk"],["Talk Talk — Talk Talk","2IgjUYrDbWI"],["Head Over Heels — Tears For Fears","CsHiG-43Fzg"],["Just Like Heaven — The Cure","1ASpBpT8bRQ"],["Passion — The Flirts","7OJdhMASpoU"],["Suddenly Last Summer — The Motels","b9Ox-lGm-wA"],["Neutron Dance — The Pointer Sisters","i-jdhorGtQI"],["Walking On The Moon — The Police","zPwMdZOlPo8"],["Lucretia My Reflection — The Sisters Of Mercy","x2mwjng0Jkc"],["This Is the Day — The The","7ZYgKCbFbWY"],["Steamy Windows — Tina Turner","e04pzNwIqU8"]]},{"name":"VCRR — Vice City Rap Radio","genre":"راب حديث وتراب","hosts":"DJ JT و DJ Stevie J","hue":[255,320],"spotify":"37i9dQZF1DWURyzas9h4zm","total":91,"songs":[["Pound Town — Sexyy Red & Tay Keith","8GyvXrxOYK4"],["That's It (feat. Future & Metro Boomin) — Yung Lean","joMjcNtxuTU"],["RHYNO — Travis Scott","3Ev1PQEm7ns"],["Don't Chart — Cardi B","0BxQ6hi3lXY"],["AHH YEA — Playboi Carti","DkKP4XZrGNQ"],["Dance With Me (feat. elkan) — A Boogie Wit da Hoodie feat. elkan","GIofodJ3zjA"],["COUNT UP — Gunna","9Udp6fpEsrE"],["Let's Rock — Kodak Black & Don Toliver","7ySjFIG3s48"],["WAKIN UP FLEX — Young Thug","8a9m_1JBzhM"],["IKYFL — Tee Grizzley","muBMcWzzh3E"],["TF? — Don Toliver","8DSBy4G4IeA"],["GMA — JT","Q2hq5iHFFoM"],["Go Go Go — BunnaB","S_dzvggK_hw"],["Nokia — Drake","8ekJMC8OtGU"],["Got Dat — Pooh Shiesty","0JRFa8KN2Ww"],["I Just Came to Pop It — Offset","2aRnLAY1fl4"],["Fla Flow — Denzel Curry feat. 454","L-sJbq9H_6g"],["Blow a Check — Zoey Dollaz","Yb5HSS7SOeo"],["Bad and Boujee — Migos feat. Lil Uzi Vert","S-sJp1FfG7Q"],["Don Da Da — Young Nudy","SG-L63VNhGY"],["Help Me — Real Boston Richey","IXJTaHySW8I"],["Unforgettable — French Montana & Swae Lee","CTFtOOh47oo"],["Nonstop — Drake","lJTRVX9R5EA"],["One of Them Ones — Mustard, Quavo & Rob49","bKaXcXwZEbE"],["Xanny Family — Future","iWga74teAN4"],["Dior — Pop Smoke","oorVWW9ywG0"],["Mr Pot Scraper — BossMan Dlow","cX7Ucs8f9Lo"],["Gass — Nemzzz feat. Travis Scott","veav1xL-NAc"],["Rock N Roll — Central Cee","SVPkocrujd4"],["Wassup Gway — Famous Sally & YB","7b9BWCKy7Ls"],["Cashout — SoFaygo","4ddV7gcSt_Y"],["Soak City — 310babii, Blueface & Tyga","qG27ZXU6QBQ"],["Cookin — 21 Savage","AlDDwx_e38A"],["Roll in Peace — Kodak Black feat. XXXTentacion","S0nbOenwCLw"],["Bills Paid — DJ Khaled feat. Latto & City Girls","5EmHHcwZ96M"],["Whatchu Kno About Me — GloRilla feat. Sexyy Red","Py9S2bD0RZQ"],["Digits — Young Thug","I7w9otyiE9g"],["Type Shit — Future, Metro Boomin, Travis Scott & Playboi Carti","I0fgkcTbBoI"],["Cyclone — Baby Bash feat. T-Pain","y-1575pG-kc"],["FLACKITO JODYE — A$AP Rocky feat. Tokischa","BXM6vxMGM-M"],["I'm A Monster — ATL Jacob",null,["مش متاحة كاملة للتضمين على YouTube","Full version not embeddable on YouTube"]],["Friend Do Remix — Belly Gang Kushington feat. YKNiece","WkLBlEMoiaA"],["Dale — Bodega Flee feat. Chucky73 & DGLO73","f6wEzTE15uQ"],["Wipe Me Down (Remix) — Boosie Badazz feat. Foxx & Webbie","0dol6oNbcMo"],["Left Wrist — BossMan Dlow","gZoR3Lw6kAA"],["Shake Dat Ass (Twerk Song) — BossMan Dlow","GfHWHLYF7Gw"],["Outside — Cardi B","QTbQMfWxZu8"],["Up — Cardi B","rCiBgLOcuKU"],["BAND4BAND — Central Cee & Lil Baby","pDddlvCfTiw"],["Faneto — Chief Keef","svXBhl7KhL4"],["Players — Coi Leray","5gr755jYWQU"],["712PM — Future","G6xgMW7U0aY"],["Fried (She a Vibe) — Future & Metro Boomin","0Z8eMHVwFDw"],["All da Smoke — Future & Young Thug","k3zmNrf0Eog"],["TGIF — GloRilla","zP6eqCOM7tk"],["RCKSTRL!VING — HXG feat. Tana & Quavo","bUBgTH7q4FY"],["Back On The Road — Icewear Vezzo","dAfcBZriVkQ"],["All There — Jeezy feat. Bankroll Fresh","PCUS3yeND9c"],["DUMMY (Prod. Tay Keith) — Key Glock","y56JYP0aqP0"],["Maybach Coupe — Key Glock & Tay Keith","RCuUcjYVoqA"],["My Neck, My Back (Lick It) — Khia","xxJ3CBkZOwU"],["No Flockin' — Kodak Black","UE_-obgiWm0"],["Super Gremlin — Kodak Black","kiB9qk4gnt4"],["50 Bands — Latto feat. Flo Milli","i5WHHH05LYk"],["Big Mama (2nd Half Only) — Latto","6GCHgG7XEN8"],["Brokey — Latto","-HXRhd40u_o"],["No Sucker — Lil Baby & Moneybagg Yo","8qcP2o_BWhQ"],["Dum, Dumb, and Dumber — Lil Baby, Young Thug & Future","XoUaH0xzxEI"],["Just Wanna Rock — Lil Uzi Vert","UhbixyxgsiU"],["Love Me — Lil Wayne, Drake & Future","KY44zvhWhp4"],["Bitcoin — Liro 100","A_A8PB8DDYA"],["PA QUE LO BAILES (BAILALO ROCKY) — Lomiiel","27-Yk70woXM"],["Dreams and Nightmares — Meek Mill","S8gfqs1-NuE"],["T-Shirt — Migos","1VUa99-tJqs"],["ROBOCOP — Moreno ITF","aY-dcK7VN4I"],["WHIM WHAMIEE — PLUTO & YKNIECE","J-jCnsJEAFs"],["7.62 God — Pooh Shiesty","6lCvzOf4W7w"],["B.M.F. (Blowin' Money Fast) — Rick Ross feat. Styles P","2cVX4pXCtw8"],["Boss Shit — RushDee, ATL Jacob & Big Boss Vette","tjaia-wnlms"],["Hoochie Coochie — Sexyy Red","kdJWDSf0hX0"],["SkeeYee — Sexyy Red","Id5Mh2T7rWc"],["Mo Bamba — Sheck Wes","VWoIpDVkOH0"],["She Make It Clap (Remix) — Soulja Boy & French Montana","gghSncXRqhI"],["OFF MY CHEST — Stevie J","HfwwWb_L5iA"],["SICKO MODE — Travis Scott","6ONRf7h3Mdk"],["FE!N — Travis Scott & Playboi Carti","U-l4ya3ejko"],["CONTEST — Travis Scott & SoFaygo","CfvhswBljZU"],["Can't Fuck wit Me — Trick Daddy","dksvq-sNUl4"],["O Let's Do It — Waka Flocka Flame feat. Cap","wKkbSDdR2RY"],["Rake It Up — Yo Gotti & Nicki Minaj","OrSadmwmmAs"],["2 Phones — Kevin Gates","oiY_iKSpWLM"]]},{"name":"Dirty South Classics","genre":"كلاسيكيات راب الجنوب","hosts":"Trick Daddy و Trina","hue":[28,350],"spotify":"37i9dQZF1DXcsfnAtkn9GL","total":39,"songs":[["Pop Bottles — Birdman feat. Lil Wayne","_K6MoWuAXjQ"],["Skrilla — Kodak Black","SmwmZfMooSo"],["Like a Pimp — David Banner feat. Lil' Flip","MKGQ5cIw_ew"],["Who Dat — JT Money feat. Solé","pr0lCgPIMGI"],["Born N Raised — DJ Khaled feat. Trick Daddy, Rick Ross & Pitbull","7lOthFpn9os"],["Slow Motion — Juvenile feat. Soulja Slim","-0llNuv3L4k"],["Freek-a-Leek — Petey Pablo","SCPTKb1ELH0"],["I'm a Thug — Trick Daddy","sZ0qwxlUAbk"],["Shorty Wanna Ride — Young Buck","kBGab7g25Cw"],["Hard Out Here for a Pimp — Three 6 Mafia","FCDXwGwgXso"],["A Milli — Lil Wayne","1Vf4mMCpNY0"],["Holidae In — Chingy feat. Ludacris & Snoop Dogg","GmKjTC8yDFM"],["Da Baddest Bitch — Trina","ABZDZY5aCLY"],["Bitch I'm Me — Brisco","V5Kua9wqJ68"],["White Tee — Dem Franchize Boyz","mXBTeL2ssys"],["Player's Ball — OutKast","v8vkjU5O6n8"],["Still Ballin' (Nitty Remix) — 2Pac feat. Trick Daddy","xVieaq0niYk"],["Dey Know — Shawty Lo","OEo5ClFB_nA"],["Where Dem Dollas At — Gangsta Boo feat. DJ Paul & Juicy J","s6oq8pASVqw"],["What U Gon' Do — Lil Jon & The East Side Boyz feat. Lil Scrappy","gduh1ZDogco"],["Back Then — Mike Jones","m1ERvlxgCD8"],["Push It — Rick Ross","qk2jeE1LOn8"],["Side 2 Side — Three 6 Mafia","zBda3mrcytc"],["Rubber Band Man — T.I.","xjDT3rMSQLQ"],["It's Goin' Down — Yung Joc","qKmcDzM9wjA"],["No Lie — 2 Chainz feat. Drake","uQZMaG1eO74"],["Bling Bling — B.G. feat. Hot Boys & Big Tymers","ZgT-3Wj0s4M"],["#1 Stunna — Big Tymers, Juvenile & Lil Wayne","NQb8PWwM_3o"],["Choppa Style — Choppa Style feat. Master P","4JRLSr4ePzc"],["Knuck If You Buck — Crime Mob feat. Lil Scrappy","9saEpqhBP5M"],["Step In The Arena — Gang Starr","sUMAX4Rc-uM"],["Damn It Feels Good to Be a Gangsta — Geto Boys","PuDMg9-LZRk"],["HelluvaLife — Gorilla Zoe, Gucci Mane & OJ da Juiceman","akewgCfFeo4"],["Freaky Girl — Gucci Mane","g_aOpa3Pg08"],["Lemonade — Gucci Mane","H6Q4s_ZdvAQ"],["Big Pimpin' — JAY-Z & UGK","L00qkBHeVs0"],["Seen It All — Jeezy & JAY-Z","JXuVlPq_5Pg"],["Hustlin' — Rick Ross","Ohg5Gx31X2E"],["What's Happenin! — Ying Yang Twins & Trick Daddy","Td4XmEh7Ya0"]]},{"name":"Honey FM","genre":"R&B وسول التسعينات","hosts":"Chilli و T-Boz من TLC","hue":[38,15],"spotify":"37i9dQZF1DX2esb8L2ZuIN","total":60,"songs":[["Lady — D'Angelo","YBB8valskCQ"],["Optimistic — Sounds of Blackness","p66Jp6ervRA"],["Hey Mr. D.J. — Zhané","6n4QUIjUJFk"],["Get It On Tonite — Montell Jordan","k_C_nhzdNFI"],["Buy U a Drank (Shawty Snappin') — T-Pain feat. Yung Joc","f-6kD6AxlHI"],["I Adore Mi Amor — Color Me Badd","lrWXB3Q4Yrw"],["Where the Party At — Jagged Edge feat. Nelly","9UCY_U4QwqI"],["Locked Up — Akon feat. Styles P","14PgWitIbSk"],["Bad Girl — Usher","ddFZgDPZNqI"],["Too Close — Next","kwEZRPkAAu8"],["Feels Good — Tony! Toni! Toné!","Jfoxsfhi-kk"],["Dance with Me — 112","_L47fnApJdk"],["Tell Me — Groove Theory","THtqUDitQ4I"],["Whip Appeal — Babyface","fh5ejGUTGAo"],["Looking for a New Love — Jody Watley","YQL-B3PNkeI"],["Creep — TLC","LlZydtG3xqI"],["Get Your Number — Mariah Carey feat. Jermaine Dupri","yvoWWtynalI"],["Sweet Love — Anita Baker","xglqYnJg648"],["Solid — Ashford & Simpson","AAJwscYV9DE"],["Your Sweetness Is My Weakness — Barry White","nlSGAPyrrGw"],["The Vampire That Ate Miami — Blowfly","XU3ov6BY1Qo"],["Hit 'Em up Style (Oops!) — Blu Cantrell","LMOKlXfXn50"],["Humpin' Around — Bobby Brown","XtE1TmikgIQ"],["Baby — Brandy","zJzMlOXwOto"],["The Boy Is Mine — Brandy & Monica","qSIOp_K5GMw"],["Pullin' Me Back — Chingy feat. Tyrese","CfqM_Z5-EDY"],["After the Love Has Gone — Earth, Wind & Fire","CUCLNPOjPZw"],["I Need A Freak — Egyptian Lover","E1pg0RQZeWI"],["Love Like This — Faith Evans","w1QzBQKYbag"],["Shake You Down — Gregory Abbott","WDiEiXHMtxQ"],["Birthday Sex — Jeremih","vYMxOzxKYYo"],["Feenin' — Jodeci","_gjTIvpR0zw"],["Ride Wit U — Joe feat. G-Unit","-aKKwRXLRkE"],["Twisted — Keith Sweat","cP4yAnbtDZE"],["Intimate Connection — Kleeer","-JNVErZYiZM"],["Casanova — LeVert","inA_HFwtJWg"],["Slow Down — Loose Ends","LqLtU5NrFYg"],["Vision of Love — Mariah Carey","tov22NtCMC4"],["My Life — Mary J. Blige","9IDhiGxaS2A"],["Slow Jam — Midnight Star","LiU2iBVgdS4"],["Handcuffs — Parliament","fvaSXs5Mfq8"],["Here We Go Again! — Portrait","JmkBhGqLd2U"],["On the Hotline — Pretty Ricky","suje-CpbmZw"],["She Blew My Mind (69 Times) — Rick James","DQTZoHAh7Qg"],["Love Don't Live Here Anymore — Rose Royce","nQF0vQRdRQM"],["Freak Me — Silk","t6JQhEXPFMw"],["I'm N Luv (Wit a Stripper) — T-Pain feat. Mike Jones","QjgZZGo881E"],["What About Your Friends — TLC","92gHq1s6G-c"],["Hit The Freeway — Toni Braxton feat. Loon","1P80ruQCQbA"],["You're Makin' Me High — Toni Braxton","wIgOL21S98o"],["Can't You See — Total feat. The Notorious B.I.G.","9B-UGyvgnPs"],["No Letting Go — Wayne Wonder","QV6m2r0NIkA"],["Come In Liquid City (Theme Song) — Liquid Wilson",null,["مقطع حواري — مش أغنية منشورة على YouTube","Talk segment — not a published song on YouTube"]],["Finger Bang My Heart — Liquid Wilson","Gh5eSf-kSNs"],["Girl In Gloriana — Liquid Wilson",null,["مقطع حواري — مش أغنية منشورة على YouTube","Talk segment — not a published song on YouTube"]],["Liquids Words of Wisdom — Liquid Wilson",null,["مقطع حواري — مش أغنية منشورة على YouTube","Talk segment — not a published song on YouTube"]],["Oochie Coochie Man — Liquid Wilson","z7zFUn-HzWE"],["Sex Specs — Liquid Wilson",null,["مقطع حواري — مش أغنية منشورة على YouTube","Talk segment — not a published song on YouTube"]],["Sexification — Liquid Wilson",null,["مقطع حواري — مش أغنية منشورة على YouTube","Talk segment — not a published song on YouTube"]],["Titties For Liquid — Liquid Wilson",null,["مقطع حواري — مش أغنية منشورة على YouTube","Talk segment — not a published song on YouTube"]]]},{"name":"AfroBank FM","genre":"أفروبيتس وأمابيانو وكلاسيكيات أفريقية","hosts":"Burna (Burna Boy) و Palmsy (Palms Trax)","hue":[150,45],"spotify":"37i9dQZF1DXcGCMmxwmtXk","total":31,"songs":[["Joha — Asake","fXl5dPuiJa0"],["Gye Wani — Pat Thomas feat. Ebo Taylor","0NAdS4Dp_bc"],["Shay'sana — DJ Lag & Robot Boii feat. Kamo Mphela","pQ_jb9qxxH0"],["Bigger — Burna Boy","2FRnfzphm8s"],["No Discrimination — Tony Allen & The Afro Messengers","CT3LaHZaPvY"],["Assanssan — Alafia","nVpK-WjxqWE"],["Wadibusa — Uncle Waffles","Ue4G12_m5eI"],["Run No More (A Vuo Mo) — Hugh Masekela","AuoRFdcSJIw"],["Goro City — Manu Dibango","mI_mT1_O_Vo"],["Accuse — Alaska","0JdOYhrkkXU"],["SEX BILLS BASS THRILLS — Ayra Starr","ri6MSS6l5Fo"],["Government — Balcony Mix Africa, Lady Du, Focalistic, Major League DJz, LuuDadeejay & Aunty Gelato","VOseH8QQ8W0"],["Giza — Burna Boy feat. Seyi Vibez","bWxyVF1LJAo"],["Isaka (6am) — Ciza, Jazzwrld & Thukuthela","sel1mCYFJ8U"],["Oe Batla Kae — De Mogul Sa feat. Ms Mo & Makhensa","F-skRWeEB8k"],["Kakalika — DopeNation","KkRLePQihiA"],["From London to Lagos (Bayaka Remix) — Eparapo, Dele Sosimi & Bayaka (IT)","lMro5swEqd4"],["YAWA — Fireboy DML","J7CHVcjwpAg"],["Keep On Dancing — Kiki Gyan","tagXS-2mzdQ"],["HOW FAR — NO11 & Ayjay bobo feat. Monochrome","cT61vJHCx6w"],["Tomorrow — Ntombi Ndaba","AkDCrAxTLH8"],["Burning Jungle — Ofege","dxuLJr8wFuk"],["Holy Ghost — Omah Lay","E3E8qQmP4t8"],["Disco Hi-Life — Orlando Julius","m_uDCVPLtIM"],["Sarama — Oumou Sangaré","9pqJeIa3Ic8"],["Milandu Bhe (Dr Moruti Remix) — Penny Penny","_VJqWJMs6ps"],["Do I (Remix) — Phyno & Burna Boy","ZkR8eyL8U_Q"],["Bi Magni — Souley Kanté","sHbsynP5zOw"],["Fantastic Man — William Onyeabor","q-cUrmOekeY"],["Black Pepper — Yoruba Singers","Te88KdjTmeM"],["Guap Up — Zaylevelten","a_3JzI322P0"]]},{"name":"Back Country Radio","genre":"كانتري متمرد","hosts":"MW (Morgan Wallen) و Delta Dawne (Lana Del Rey)","hue":[95,35],"spotify":"37i9dQZF1DX6wHAaQgEaql","total":24,"songs":[["Talkin' to Myself Again — Tammy Wynette","QG52v7AOVVU"],["Let Your Love Flow — The Bellamy Brothers","Gft_kG9cfJg"],["Need a Little Time Off for Bad Behavior — David Allan Coe","44Sgl8a41EA"],["Don't Come Home A-Drinkin' (With Lovin' on Your Mind) — Loretta Lynn","YF8lUDJi6cw"],["The Conversation — Hank Williams Jr. & Waylon Jennings","v87acwCXy4c"],["Rhinestone Cowboy — Glen Campbell","8kAU3B9Pi_U"],["Louisiana Saturday Night — Mel McDaniel","7PQXyj34JLw"],["The Fireman — George Strait","b6ZnjrvRu6Y"],["Polk Salad Annie — Tony Joe White","IBfMLmNjFn4"],["Walk Softly on This Heart of Mine — The Kentucky Headhunters","PFJ0EfWgZ3c"],["You Can Have Her — George Jones & Johnny Paycheck","UppRueh6FBQ"],["A Country Boy Can Survive — Hank Williams Jr.","3cQNkIrg-Tk"],["I've Been Down — Hank Williams Jr.","TLvvJXqRo4k"],["When You're Hot, You're Hot — Jerry Reed","fd_2hlSbcZw"],["Is There Any Way (You'd Stay Forever) — Jessi Colter","lveJLhSWdsA"],["Pickup Man — Joe Diffie","DzHGeYB7Ces"],["Someone to Give My Love To — Johnny Paycheck","KXV3yR80d5w"],["Stop The World And Let Me Off — Merle Haggard","Ec-APL9t2Rg"],["Tennessee Flat Top Box — Rosanne Cash","cCqweM_IrLk"],["Love Is Alive — The Judds","wCc5PS-yM8Y"],["Gold Dust Woman — Waylon Jennings","X3IxmN0CU80"],["Thanks to the Cathouse (I'm in the Doghouse with You) — Waylon Jennings","IQ-j56B7cuI"],["Waymore's Blues — Waylon Jennings","BLtmkEPo0Pc"],["Just to Satisfy You — Waylon Jennings & Willie Nelson","kN6w06XLkTI"]]},{"name":"CircoLoco Records Radio","genre":"هاوس وتكنو","hosts":"DJ Seth (Seth Troxler) و DJ Antonio","hue":[190,265],"spotify":"37i9dQZF1DWSl1fPFVnb1Q","total":27,"songs":[["Floral — Skream","ibKOKHkd0jw"],["Rhythm of the Night — Michael Bibi","r98fCaWF5UQ"],["Let It Go — Mind Against","j5I5UYPr57Y"],["Home Now — Aline Umber & Krol feat. Tillmann Ostendarp","ALzOlLKOtbM"],["Coming Back To Life — Aline Umber & Maxime dB feat. André Baum","KFw-5Uf-csM"],["Silver Lines — ANOTR feat. Emily Warren","cHfcKS5LByI"],["Bickering (Max Dean Remix) — Black Lounge","xZRP7IMqzA4"],["Last Night — Carlita & Bakar","iFQ-65rZU9s"],["I Feel Love — Chloé Caillet & Myd","FzNaFJ_TFqc"],["We On This Ride — Chris Stussy","-Om6RFS7FQY"],["Never Look Back — DJ Tennis feat. Tomike","Kh6cmTetzAE"],["Positive — Jamback","mQwMyllP5PY"],["Don't Break My Heart — Jimi Jules","VAfofnbZUiI"],["Turbo Rosso — Jimi Jules","u2feXGSobnA"],["Addicted — Larry Latenight","jiPQ0MoTcE4"],["ROCKMI — Map.ache","-jt3S7nwC4Q"],["Mystery of Raw — Michael Bibi, KETTAMA & Wu-Tang Clan","lqCR4Rnj1Co"],["COLLECT THE COMMAS — PAWSA","crldgtPluyY"],["Body Rock FM — PAWSA & Fast Eddie","lDOOOf1k1WY"],["CeeSeeMee — Pional","-JWauEcdVkY"],["This Rhythm — Prospa feat. RAHH","6ayiOciWuto"],["Baby — Prospa & Murda Beatz","RqRBpGgC10g"],["The Church (DJ Lag & Palms Trax Remix) — Rampa","i8A1WeS7zRc"],["Deep n Sexy — Rossi & Demi","-mNwYIxFq2o"],["Bootlicker — Seth Troxler","QTrA3LlmtsM"],["The Attention Deficit Track — Skream & Jackmaster","1VrKlmI7Zd8"],["Clown — The Ghostbusters","iUXaw7cZ-lY"]]},{"name":"Stockyard FM","genre":"إيندي ودانس إلكتروني","hosts":"Harrison (The Dare) و Victoria (PinkPantheress)","hue":[170,320],"spotify":"37i9dQZF1DXdGIiMhKyPsA","total":37,"songs":[["Off the Grid — !!! feat. Meah Pace","K4QAix5QnCI"],["Inner Light — Elderbrook & Bob Moses","4DPCHufDWJQ"],["Only One — Fcukers","MAzcURJ3QSI"],["Illegal — PinkPantheress","TFWXqLSr4ZM"],["One Night / All Night — Justice & Tame Impala","3V6rjyL_63U"],["You Move Me — Neil Frances","22X2EQCEyTo"],["Emerge — Fischerspooner","917AO_dm3Ks"],["Overpowered — Róisín Murphy","ysIl0qMK1ps"],["Million Dollar Baby — Tommy Richman","Zf1d8SGuxfs"],["No Stress — CMD/CTRL","ZjrwTM7ZvxQ"],["Paradise — ANOTR","uZa6PldDJBQ"],["Abu Simbel — Rampa & WhoMadeWho","n8bGYmmAWZQ"],["Nightmare — HEALTH","Sv9adDSc070"],["North American Scum — LCD Soundsystem","gJ2np7R-Uwg"],["All U Writers — !!!","vrha6SlOH6k"],["Never Come Back — Caribou","I3hDvOL7E7Y"],["Space Invaders — Digitalism","0b5qClP63LU"],["Monroe — Mount Kimbie","CW_uXLZzuos"],["Do It — underscores","Zd0j0xnhWFw"],["What Love Is — Zimmer90","27zRcIVCcx4"],["Playa Rosa Theme — Alex Frankel","lBsBxOSvMT4"],["There Is Only Us — Favored Nations","KUACvBbqkNY"],["Bring Me Down — Fred Jesse","o6SM3g-MO60"],["STORM I — GENER8ION & Yung Lean","x6_mbnsh6VU"],["Soon — Holy Ghost!","aZYs2FAjUKc"],["Hungry Child — Hot Chip","rOnMZALLQPk"],["Afterimage — Justice feat. RIMON","9zBJlLbkfzA"],["Time Machine — Kitty Ca$h, Thundercat & James Fauntleroy","AaOZvRTb9Vg"],["I WANNA BE YOUR SLAVE — Måneskin","yOb9Xaug35M"],["Across That Fine Line — Nation of Language","wXe2ZJKmbUs"],["Good Lies — Overmono","_EKC7JLBaJ8"],["Even Angels Ghost — Overmono & Kindora","Gbl_Hcd11uU"],["French Dip — Psychic Mirrors","XsIpkkwqOQ8"],["4eva — Shygirl, Empress Of & Kingdom","-7U4U96r35M"],["internet $tar — Slayyyter","3JvYqEKHg8M"],["Interesting — The Dare","galAYx3qheo"],["mangetout (The Dare Remix) — Wet Leg & The Dare","zkNfW_JQqAk"]]},{"name":"The Chamber 106.6","genre":"ميتال كلاسيكي","hosts":"DJ Kerry (Kerry King) و DJ Tom (Tom Araya)","hue":[0,280],"spotify":"37i9dQZF1DWSRdro1ZJ0nG","total":22,"songs":[["I — Black Sabbath","i7qPf894PP4"],["I'm Broken — Pantera","2-V8kYT1pvE"],["Raining Blood — Slayer","Gy3BOmvLf2w"],["Symphony of Destruction — Megadeth","vfpgpf6QVnI"],["Master of Puppets — Metallica","G9kz-tag04U"],["Blood and Thunder — Mastodon","msaF5LZ5BWs"],["I Am the Law — Anthrax","i_Pga70f_YQ"],["Seek & Destroy — Metallica","ozf3obXqqjM"],["Territory — Sepultura","Q_WHGV5bejk"],["Sugar — System of a Down","5vBGOrI6yBk"],["Sober — TOOL","nspxAG12Cpc"],["Rotten to the Core — Overkill","0yR6mQGKA00"],["Freewheel Burning — Judas Priest","2-vZrzbE9f4"],["Payback — Slayer","0i6FynM2uWE"],["We Rock — Dio","KT5AvKlPWA0"],["Bonded by Blood — Exodus","7kmT5llotS8"],["Hammerhead — Flotsam and Jetsam","1Y8xaIdJ03w"],["The Trooper — Iron Maiden","X4bgXH3sJ2Q"],["Mutual Death Warrant — Power Trip","ghTr3lEcdb4"],["Over the Wall — Testament","V8Hr6S_uzCw"],["Countess Bathory — Venom","S-oH2bsfe2k"],["Panorama — Voivod","w-QC4OqpPDc"]]},{"name":"V-Rock","genre":"روك كلاسيكي","hosts":"The Buck (Lindsey Buckingham)","hue":[215,0],"spotify":"37i9dQZF1DXaWImNAzqnz6","total":70,"songs":[["Love Is a Long Road — Tom Petty","xAgUYyosqVM"],["Thunder Island — Jay Ferguson","kJpPmXOB7eE"],["Runaway — Bon Jovi","s86K-p089R8"],["Emotional Rescue — The Rolling Stones","9iw_BE_X9sA"],["I Want a New Drug — Huey Lewis & The News","N6uEMOeDZsA"],["Go Insane — Lindsey Buckingham","jjQa5-FD72g"],["Panama — Van Halen","fuKDBPw8wQA"],["Nothin' But a Good Time — Poison","_88L-CU7PD4"],["Cocaine — Eric Clapton","O6yeLNNVa4A"],["Jump into the Fire — Harry Nilsson","CfjNpgZ4C5Q"],["Bargain — The Who","48EOgmjGsUI"],["Take Me Home Tonight — Eddie Money","QIpkkM0mkLg"],["Jack & Diane — John Mellencamp","h04CH9YZcpI"],["Dr. Feelgood — Mötley Crüe","trGX3ET3jTQ"],["Let My Love Open the Door — Pete Townshend","9dw29xpA0Qg"],["Lovin' Every Minute of It — Loverboy","bohVV_KlSHw"],["Sure Know Something — KISS","4m_cSmEWvUY"],["Rock the Casbah — The Clash","69zglj8jYNA"],["Naughty Naughty — John Parr","lKdkoTtx0wI"],["Take It on the Run — REO Speedwagon","t7Csc6l4QLs"],["Rooms on Fire — Stevie Nicks","KUhBc35T-e4"],["Georgy Porgy — Toto","EWIgEtkE3GA"],["Cherry Pie — Warrant","OjyZKfdwlng"],["Rhythm of Love — Yes","MHXmS-e0RRo"],["Got Me Under Pressure — ZZ Top","sn1kjlIdIl8"],["Roller — April Wine","usWQOPTORn8"],["Everybody Wants You — Billy Squier","TQyo6CrbvIU"],["Shooting Shark — Blue Öyster Cult","mvsthsbbLfM"],["Talking in Your Sleep — The Romantics","YpZgagU50KE"],["Lawyers, Guns and Money — Warren Zevon","kZx_TokIHdI"],["Give Me All Your Love — Whitesnake","dkl2hiTHUrc"],["I Gotta Try — Michael McDonald","alSUZP0_7o4"],["Rockin' Into The Night — 38 Special","79-BS5IJvXM"],["Sin City — AC/DC","CfK6suUII0U"],["Livin' On The Edge — Aerosmith","7nqcL0mjMjw"],["Rock 'N' Roll Fantasy — Bad Company","50ZB3M31jfM"],["Shakedown — Bob Seger","B8hL12fVHbA"],["Ride Like the Wind — Christopher Cross","kA9uaBqvRtA"],["Just Like Paradise — David Lee Roth","V_HTfGSz4fk"],["Comin' Under Fire — Def Leppard","J5py9xSuRsE"],["Pour Some Sugar On Me — Def Leppard","0UIB9Y4OFPs"],["Money For Nothing — Dire Straits","wTP2RUD_cL0"],["Bad Love — Eric Clapton","9vUpZFRPFIY"],["Big Love — Fleetwood Mac","4hPv6EuV7dM"],["Urgent — Foreigner","Lcb-Fsx_phM"],["Get It Right Next Time — Gerry Rafferty","SXW-sL5gzHQ"],["Right Down the Line — Gerry Rafferty","jR8RiBMecx4"],["Black Cars — Gino Vannelli","rk4Hty_fScs"],["Had a Dad — Jane's Addiction","Zz5lHkYNHKI"],["Find Your Way Back — Jefferson Starship","Dj4gqJzlIvc"],["Heart To Heart — Kenny Loggins","_MLxCgyo0uA"],["Hammer To Fall — Queen","JU5LMG3WFBw"],["Lunatic Fringe — Red Rider","sTFVMMCwsss"],["Love the One You're With — Stephen Stills","cZyj6GECjZ0"],["Stranger — Stephen Stills","kNcGNY0HrHs"],["Freedom Overspill — Steve Winwood","2-IFp0I5y48"],["Too Much Time On My Hands — Styx","5XcKBmdfpWs"],["Takin' It to the Streets — The Doobie Brothers","gh6BfGdffQw"],["Living On A Thin Line — The Kinks","u_lG1XE8jYQ"],["Driven To Tears — The Police","hoqxPcF98go"],["Take The Money And Run — The Steve Miller Band","v_GKgzPROi8"],["Better Be Good to Me — Tina Turner","qyU7BbQSm98"],["I Saw the Light — Todd Rundgren","law3VnwHNrc"],["Between Two Worlds — Tom Petty","7AYLLx9wcqE"],["Dogs on the Run — Tom Petty","JV5F1C2NLdI"],["The Damage You've Done — Tom Petty","9wc4m0W7Xk4"],["The Wild One, Forever — Tom Petty","TQ28xUsnhGE"],["Wildflowers — Tom Petty","m2OFxeg4spU"],["You Wreck Me — Tom Petty","-3aGZZueg08"],["The Unforgettable Fire — U2","KTzmzrruHwc"]]},{"name":"Emotion 98.3","genre":"سوفت روك وأغاني حب","hosts":"Doug Van Dyke (Doug Stanhope)","hue":[300,220],"spotify":"37i9dQZF1DX1ZcUqIGOF7E","total":35,"songs":[["Love Bites — Def Leppard","W4XiSFyYRE8"],["But I Think It's a Dream — Captain & Tennille","2KLlvQuVNfU"],["Devil Woman — Cliff Richard","IgomTOOgl8M"],["Against All Odds (Take a Look at Me Now) — Phil Collins","wuvtoyVi7vY"],["Drive — The Cars","xuZA6qiJVfU"],["In the Air Tonight — Phil Collins","YkADj0TPrJA"],["Listen to Your Heart — Roxette","yCC_b5WHLX0"],["Overnite — Scritti Politti","aJGxl8Zm7jc"],["Coming Around Again — Carly Simon","GHp5TVIIYic"],["I Guess That's Why They Call It the Blues — Elton John","h6KYAVn8ons"],["Stop Draggin' My Heart Around — Stevie Nicks feat. Tom Petty","H5i7j0VhEHw"],["When You're in Love with a Beautiful Woman — Dr. Hook","AeGHB2Nm9iM"],["Fool (If You Think It's Over) — Chris Rea","3aZBqrHs4qo"],["The Way It Is — Bruce Hornsby & The Range","WyYC9qRlJxY"],["Hard to Say I'm Sorry / Get Away — Chicago","1A0MPWseJIE"],["Father Figure — George Michael","m_9hfHvQSNo"],["Tonight, Tonight, Tonight — Genesis","E3xbLcTj_bs"],["Alone — Heart","1Cw1ng75KP0"],["Angel of the Morning — Juice Newton","HTzGMEfbnAw"],["How Long — Ace","gBMnGYCTBxE"],["All Out of Love — Air Supply","JWdZEumNRmI"],["The Flame — Cheap Trick","2u6uXuT9pm4"],["Lie To Me — Chris Isaak","UrEQIMX6PLA"],["The Captain of Her Heart — Double","Nmte_SQ502k"],["All By Myself — Eric Carmen","iN9CjAfo5n0"],["Kiss You All Over — Exile","RXT5OvdtTT0"],["Dream Weaver — Gary Wright","Nz_idhb3BMI"],["Trouble — Lindsey Buckingham","Kcm3dbuV8Z4"],["On My Own — Patti LaBelle & Michael McDonald","KsH63qJlIMM"],["In The Mood — Robert Plant","jj5nH0O8lmg"],["Stranger In My House — Ronnie Milsap","PvxQ57BvAQQ"],["Voices — Russ Ballard","6dES_NRyKsM"],["It Keeps You Runnin' — The Doobie Brothers","MvXfzewXzVI"],["No Regrets — The Walker Brothers","PPXiF4OdJMo"],["Baby, I Love Your Way / Freebird — Will to Power","P3Nso8Lw2IA"]]},{"name":"Gloriana Blues Radio","genre":"بلوز","hosts":"DJ Buddy (Buddy Guy) و DJ Keith (Keith Richards)","hue":[225,180],"spotify":"37i9dQZF1DX6B23dNssi5n","total":23,"songs":[["Bright Lights, Big City — Keith Richards","ULhiufAtduE"],["Trouble in Mind — Ella Fitzgerald","KQgLoE_AaW8"],["Me and My Chauffeur Blues — Memphis Minnie","KiRoNuw5x4M"],["That's All Right — Jimmy Rogers","_CEthB0G6xo"],["Boogie Chillen — John Lee Hooker","DEFseT_UuoA"],["Didn't It Rain — Sister Rosetta Tharpe","qKLPj3skmeo"],["I Got What It Takes — Koko Taylor","Juqr0tpiW88"],["Blue Guitar — Earl Hooker","48yJ8nGACxA"],["Yonder Wall — Freddie King","x3sNI987OW4"],["Ice Pick — Albert Collins","-SEKoFPAncY"],["Chains and Things — B.B. King","y2I0-hp0-aM"],["Bumble Bee — Big Mama Thornton","8_Cika4sIAM"],["I'm a Man — Bo Diddley","jTRx5diic0c"],["Stone Crazy — Buddy Guy","m_0WNprb8D8"],["One Scotch, One Bourbon, One Beer — Champion Jack Dupree","nBKKpi4L8E4"],["Smokestack Lightnin' — Howlin' Wolf","VMUt8KdDtTY"],["Dimples — John Lee Hooker","JAQk4UWOoxU"],["Feels So Good #1 — Junior Kimbrough","Kl6ecmvBy4U"],["Back to New Orleans — Lightnin' Hopkins","U80Wqdp_SBc"],["Hoodoo Blues — Lightnin' Slim","B8KqgmiR56M"],["Got My Mojo Working — Muddy Waters","ThD9xswxxtk"],["Baby Scratch My Back — Slim Harpo","-5x7NIqga8M"],["Bring It On Home — Sonny Boy Williamson II","1YF1qYXiN0s"]]},{"name":"Leonida Jazz Radio","genre":"جاز وفيوجن","hosts":"DJ Randy (Randy Brecker) و DJ Stanley (Stanley Clarke)","hue":[45,280],"spotify":"37i9dQZF1DX4fmN0DulRNZ","total":36,"songs":[["Overtown Lights — Stanley Clarke feat. Yussef Dayes & Robert Glasper","61TXUDbUJhk"],["Sorceress — Return to Forever","ZFw4vTHuza4"],["Time Limit — Casiopea","9PFOkv3a0KY"],["Night Crawler — Bob James","7cN4paIv5eM"],["School Days — Stanley Clarke","dDveBbJkVqo"],["Águia não come mosca — Azymuth","Oj_dX_S1vTU"],["Blowin' Smoke — BADBADNOTGOOD & Randy Brecker","Fn_WZOpsOSE"],["Crosswind — Billy Cobham","VZn34sdvp5Y"],["Maputo — Bob James & David Sanborn","5vLsyBN5ri0"],["Friends and Strangers — Dave Grusin","_2or5RqfyIc"],["Modaji — Dave Grusin","KeRvT1vP5Co"],["Breaking Point — David Sanborn","e1Ce3_weh2E"],["WHATUP — DOMi & JD BECK","vibu64hLumI"],["Valdez in the Country — Donny Hathaway","U-SDYJnwLY4"],["Mr. Groove — Euge Groove","qZr3obNkrA0"],["Silk — Fuse One","aGBWZxMetjA"],["Mister Magic — Grover Washington Jr.","UbsbqkgzxWM"],["Rotation — Herb Alpert","gaeCdq--puk"],["Hotel Alphonso — Joe Armon-Jones","xS81M6Yhezw"],["Stro Kyat — Kaidi Tatham feat. Stro Elliot","EmpS4Zby8BY"],["Tojo — Kokoroko","sllPE4Mg4C0"],["Power — Marcus Miller","C8a2irdLnUE"],["Mystery — Miles Davis","sWOy3WL4l1Q"],["Rye Lane Shuffle — Moses Boyd","LM9UUKwJ7Z8"],["WHIP.wav — Moses Yoofee Trio","9dpPvnkim2c"],["Betcha Don't Know — Najee","BX9mwmF5f40"],["Humpty Dumpty — Placebo","ZE5R4XeW3JU"],["Always There — Ronnie Laws","ANhb-svKimY"],["Wild Dog — Stanley Clarke & George Duke","oOvT0JetVIs"],["Funky Sea, Funky Dew — The Brecker Brothers","j1amha6Oi7M"],["Scrunch — The Brecker Brothers","0gGbSiqqWN0"],["On My Way — The Kount & CARRTOONS","gkTQQFGABl8"],["Fleer Ultra — Thundercat","jdM1jdLTFEU"],["Forever More — Tom Browne","68adYUg2WUk"],["Sicily' Box — Venna, Yussef Dayes, Marco Bernardis & Rocco Palladino","MIEDxtjNfSs"],["Birdland — Weather Report","rI87xvv-OJE"]]},{"name":"Worldwide FM","genre":"سول وجاز وكلوب عالمي","hosts":"Gilles Peterson","hue":[160,220],"spotify":"37i9dQZF1DXaPd3e6CWiCG","total":41,"songs":[["NO ME BUSQUES — Omar Apollo","S36dv1fDFVU"],["Stone Kold Krazy Luuv — Jesse Johnson & DāM-FunK","R_xWSQrLWkg"],["Slope VIP — Facta feat. Warrior Queen & Killa P","GwLDozFx7O0"],["Yoppa Ratta — Dongurizu","qW9EkvjVqPE"],["Brasil da Capoeira — Fejao feat. Samtheman","JnlTHx_itc4"],["Atmosphere Strut — Cloud One","OltHld0bl58"],["Smile — Jamiroquai","HS_mmz1W8RY"],["Don't Send Me Away — Garfield Fleming","LaIN-avpWik"],["The First Time Ever I Saw Your Face — Roberta Flack","VqW-eO3jTVU"],["Do It for You — Moses Ideka & Phil","oy-GRmfANXg"],["Skhaftin Saka Fonque — Atmos Blaq","ykGrZ_qtrjw"],["Star Chasers — 4hero","jZmPoepWaRk"],["Kamikazi — D'Angelo","Ni_qIEjagKQ"],["Maktoub — Alewya","jwvheSc0wn4"],["What You Won't Do for Love — Bobby Caldwell","n9DmdAwUbxc"],["International Man — Champion, BAKEY & Jamakabi","PJTJFUencw4"],["Hold Tight — Change","SBlq4ScBc3I"],["Glad To Know You (Todd Terje Re-Edit) — Chaz Jankel","stf_mjKb1wY"],["Moral Tem Hora (Ray Mang Edit) — Cristina Camargo","-Zmj_ZT46e0"],["Rebirth of Slick (Cool Like Dat) — Digable Planets","sVhT7H1jh8Y"],["Love From The Sun (Louie Vega's We Out Here Edit) — Elements Of Life feat. Rahsaan Patterson & Cindy Mizelle","10hl7uLJ2aQ"],["Del Oro — Floating Points","7iedUG5Kpis"],["If There Are Health Food Stores, Then What Is Everything Else — Food Courts","Dx4y84zuAfk"],["Think Twice (4hero Remix) — Gilles Peterson's Havana Cultura Band feat. Danay & Carina","k2fUKbXnsPc"],["Japan Greatly — IZCO feat. Reek0 & S.I","atv5UR7K2W8"],["Don't You Know — Jan Hammer Group","veF8UBTI0f8"],["SAMURAI (Samba House Remix) — Jazztronik","fml4iIC_FZI"],["REBIRTH OF SLICK (COOL LIKE DAT) — Kassa Overall","P68mg5Lm3Jk"],["Lion — Little Simz & Obongjayar","D38s1LShKgE"],["Qué es lo que Hare para Amarte — Luis Antonio Diaz y Su Sol Banda","VRyZI5yaR3Q"],["MILITANT DON — Mala & Magugu","fsva0P2Rhog"],["Thank You Deeply — Mystery Tiime","m-ly-WmBVPw"],["Fanga — Narasimha","DTQV6ihMVWQ"],["Ain't It Time — Queen Yahna","w_whehmZgl8"],["McDonalds Drug Money — Roy Ayers, Thundercat & Om'Mas Keith","7JbEV4ALmek"],["Aaj Shanibar — Rupa","uBYnza1Ta7E"],["Si Phan Don Lovers Rock — Srirajah Sound System feat. Molam Inteng Keawbuala","c0VZgZSMI6I"],["I'm a Sucker For Your Love — Teena Marie","PET8abcBo-Q"],["Free As The Wind — The Crusaders","hbHZ916QAPA"],["MY LOVE YOUR LOVE — ZENA","lbZjSqGx3kk"],["Yu Done Know (Jingle) — Klash & Brown","QfMVu9YAygw"]]},{"name":"Kaleidoscope FM","genre":"أغاني عالمية وكفرات","hosts":"DJ Dicky","hue":[275,140],"spotify":"37i9dQZF1DWWLeCsyejmsh","total":18,"songs":[["Rokkibaby — Rolf Bergstrom","a5PySwszJJo"],["Stupid Girl — Trevor M. Simpson & Hi Lo Singers","uGFiGZLpVak"],["Chia Tay Trong Mua — Phuong Thanh","e9iBiAcYv8s"],["Hai Capito O No? — Ron","d0vaXdgxoB0"],["Say It Right — Alim Qasimov & Farghana Qasimova","fmBqIuKpcoc"],["Ola Afta Pou Fovamai — Alkistis Protopsalti","rPMTc9ecPO8"],["Tvoj Svijet — Brazil","Z_Q3gU9EKW0"],["T' Materiaal — Don Melody Club","XPBGdQsa6iQ"],["Al Zman Saib — Fadoul","7nOj97E0VCI"],["Gan Ai Gan Zuo — George Lam","jPwtmfHlTZ4"],["Lola — Heinz Rudolf Kunze","a_w--BBsfKY"],["Kumbia Dark — Kumbia Queers","AbCVco9SwOs"],["Geburt einer Nation — Laibach","ZZAD7W3M4zc"],["Sinfonía Agridulce — Mexican Institute of Sound","CiGlrGF49Ok"],["Gloria — Mona Carita","xtwJNlLHqfA"],["Danse ta vie — Sylvie Vartan","s4Cs27SpKfE"],["Nobel — Touré Kunda","Dr8JR8EogT0"],["Ies Manziel — Wim Damri","Po0lGJIGd80"]]},{"name":"Radio La Ola","genre":"سالسا وكلاسيكيات لاتينية استوائية","hosts":"Gloria و Emilio Estefan","hue":[12,45],"spotify":"37i9dQZF1DWXTWbz68EG90","total":25,"songs":[["Descarga Cubana — Cachao","4UZkIccSTqs"],["No Hay Cama Pa' Tanta Gente — El Gran Combo de Puerto Rico","dQs4BIM3Vjk"],["Besito de Coco — Celia Cruz & Johnny Pacheco","DZYwxzDYPJI"],["Mi Tierra — Gloria Estefan","WWAWQmhqWGo"],["Sopa de Caracol (Original Caribe Mix) — Banda Blanca","JkQmrPXwSNU"],["La Cartera — Orquesta Harlow","na5223Ijf-I"],["Soy Guajiro — Willy Chirino","rcook4pzLlw"],["La Hija de Lola — Charlie Palmieri","5ztsJGpsuBU"],["Ligia Elena — Willie Colón & Rubén Blades","tglzDCUckHA"],["Caballo Viejo — Roberto Torres","y_cuZSCYXOI"],["Pedro Navaja — Willie Colón & Rubén Blades","k62zZBeevWQ"],["Tu Con El — Frankie Ruiz","a1Iu90A8vqU"],["Que Viva Chango — Albita Rodríguez & Willy Chirino","Q2TRvE1dTBA"],["Que Bueno Baila Usted — Benny Moré","A8WTbaMWtHE"],["Bemba Colorá — Celia Cruz","NkrONGkGXVI"],["Anacaona — Cheo Feliciano","ZK_elcVbnek"],["Brujeria — El Gran Combo de Puerto Rico","0xT7maXs-UU"],["Kuku-Cha Ku-Cha — Hansel y Raúl","47YYiv7RSH0"],["Periódico de Ayer — Héctor Lavoe","LMIrkCL8Zg0"],["Rebelión (No Le Pegue a la Negra) — Joe Arroyo y La Verdad","nY4z1HF5wVw"],["Pavo Real — José Luis Rodríguez","W6CqGK0Uuis"],["El Tigueron — Jossie Esteban & La Patrulla 15","RDVWqB7yJlc"],["Llorarás — Oscar D'León","41DPpQy8_QE"],["Abusadora — Wilfrido Vargas","WmBTS0niDbM"],["Catalina la O — Pete \"El Conde\" Rodríguez","V-GzALNqqng"]]},{"name":"Radio On-U","genre":"ريغي ودب","hosts":"Adrian Sherwood","hue":[130,50],"spotify":"37i9dQZF1DWSsYu3Tj6uGn","total":16,"songs":[["Dub Inspector — Adrian Sherwood","6J_fFxfpjE0"],["Caught You in a Lie — Louisa Mark","Gi_eZr0YDBk"],["Skylarking — Horace Andy","JPKYx8iB_O8"],["I'm So Sorry — Carroll Thompson","fxOXoMIPXk4"],["Big Ship — Freddie McGregor","CX8gu-hwx-Q"],["Everything I Own — Ken Boothe","SCLzBtjC9a8"],["Ras Menilik Congo – Harp — Augustus Pablo","MJov0muy_QQ"],["Frontline Dub — Creation Rebel","AAw5u2UQo44"],["Mr. Cop — Gregory Isaacs","DdxHmm8vrxw"],["Silly Games — Janet Kay","qCVR5XR04Mo"],["I Am In Love — Jennifer Lara","uKs5QvdDIns"],["Under Me Sleng Teng Version — King Jammy","_bqEw0sj-N4"],["Black Panta — Lee Perry & The Upsetters","de5J2az4V1A"],["Hurt So Good — Susan Cadogan","paN4Gc1vhBw"],["Jah Jah Dub The Conqueror — The Aggrovators, Linval Thompson, Bunny Lee & Prince Fatty","_3TmzuvQhtk"],["Ragnampaiza Version — The Revolutionaries","pq0DuWRYItA"]]},{"name":"Symphony FM","genre":"موسيقى كلاسيكية","hosts":"Yuja Wang","hue":[250,190],"spotify":"37i9dQZF1DX5PWb8VgtRes","total":16,"songs":[["Messiah, HWV 56, Part III: I Know That My Redeemer Liveth — George Frideric Handel","wDJQVqdCxc8"],["Concerto for Orchestra: I. Intrada — Witold Lutosławski","OpYcso1--0A"],["Piano Concerto No. 2 in G Minor, Op. 16: IV. Finale — Sergei Prokofiev","LHzLK5iZv3M"],["Nocturnes, L. 91: II. Fêtes — Claude Debussy","9bostI8LpAw"],["Symphony No. 5 in D Minor, Op. 47: IV. Allegro non troppo — Dmitri Shostakovich","dhABDiOMan8"],["Les préludes, S. 97 — Franz Liszt","Ru9aMp6VYko"],["Erlkönig, Op. 1, D. 328 — Franz Schubert","l9xCtkVdW8M"],["Symphony No. 5 in E-Flat Major, Op. 82: III. Allegro molto — Jean Sibelius","TJO9YtVayss"],["Mass in B Minor, BWV 232: Sanctus — Johann Sebastian Bach","pu19NNXBVQg"],["Symphony No. 3 in F Major, Op. 90: III. Poco allegretto — Johannes Brahms","-JXvjejaVEc"],["Sinfonietta, JW VI/18: V. Allegro — Leoš Janáček","G9xTV5r7HB4"],["Symphony No. 7 in A Major, Op. 92: II. Allegretto — Ludwig van Beethoven","OcdoulhQDAI"],["La valse, M. 72 — Maurice Ravel","2S3VQwlMOC0"],["Symphony No. 5 in E Minor, Op. 64: IV. Andante maestoso — Pyotr Ilyich Tchaikovsky","QzGoYkqhf0k"],["Sinfonia Concertante in E-Flat Major, K. 364: II. Andante — Wolfgang Amadeus Mozart","ML4Xw4FK_HY"],["Symphony No. 6 in A Minor: I. Allegro energico, ma non troppo — Gustav Mahler","Fey2tIVOKN4"]]},{"name":"The Vault Radio","genre":"هاوس وتكنو — محطة مخفية في اللعبة","hosts":"DJ Pretzel","hue":[265,180],"spotify":"37i9dQZF1DX0H114mBUDhH","hidden":true,"total":24,"songs":[["My Computer — Adana Twins feat. Glowal","-1EEuE_XxxU"],["Rej — Âme","VkWg1xOQwTI"],["Chimicalissimo — Argoman","Qy1r6I2ubVM"],["Return to Bhibo — Barry Can't Swim","ruwJJyUSvgU"],["Nothing But You (DJ Tennis Remix) — Bob Moses","RKP_pLwFvfc"],["Brighter Days (Marco Lys Remix) — Cajmere feat. Dajae","nCTmUMGgwu0"],["Ye Ye — Daphni","vHtcK1LqBgQ"],["XTC — DJ Koze","W-CXH92ve4U"],["Damn — Dom Dolla & Solomun",null,["مش موجودة لوحدها على YouTube","No standalone upload on YouTube"]],["Baby (Tony Romera Remix) — Four Tet","eTqWj6XgtXA"],["Personal — Jaden Thompson & Rampa feat. Nafe Smallz","vHHiewCMDJw"],["Trippy Yeah — Jimi Jules & Black Coffee","RiYtBZL23vQ"],["E Samba 2018 — Junior Jack, Tube & Berger","aIHfrRjEcC4"],["Don't Play Around — KETTAMA & CHRIS STASSY","B01hVI5bxrc"],["West Coast (Solomun Remix) — Lana Del Rey","v7QUWubHHdY"],["Different Side — Michael Bibi & KinAhau feat. Audio Bullys","NB95LaBYdsA"],["Yumi — Notre Dame","q2IjRV4hnxE"],["PICK UP THE PHONE — PAWSA feat. Nate Dogg","Gp03sjth0yo"],["Armed — Pryda","aWsx3EA2KVA"],["FTH (PAWSA Remix) — Real Dimez","jFf0Nf-uslo"],["Bismuth — Renato Cohen","MVAPt-X2pfA"],["Simulation (Mano Le Tough Remix) — Róisín Murphy","Dmo5wYTU4wk"],["Simple Times — SG Lewis & DJ Seinfeld","5O9cQr2FdZ0"],["Lost Without You — Skream & FLETCH","h4vAYdK1GX8"]]},{"name":"The Sniper of La Perle","genre":"موسيقى هايتية — قائمة مخفية في اللعبة","hosts":"Kodak Black و Michaël Brun","hue":[185,130],"spotify":"37i9dQZF1DX4FwjPVEsnhC","hidden":true,"total":22,"songs":[["Child Support — Zenglen","6u4RnEPJXmY"],["Kanpe devan'm — 5Lan feat. TonyMix","8K0wPAoji60"],["Chokola — Alan Cavé","QPvCjdPe9JY"],["Ou Paka Gangster — Barikad Crew","rtc8IdH9ui8"],["Fresh From Head To Toe — Billy Blue","HeHId7_Ou_c"],["Imma Zoe — Black Dada","K6Q-5dEZ9Qg"],["Are You Ready — Carimi","aQr00zfZvWk"],["Ou Pa Ka Fè Sa — DJ Platinum D","7TyX3lVQbDs"],["La Familia — Djakout","ChhZPt40bMQ"],["Flanm — Emeline Michel","rYB-DaUeyhY"],["Haiti — John Wicks feat. Kodak Black","QpIuRQ71LTw"],["Koul Non — King Posse","71nlE0k53e4"],["300 Blackout — Kodak Black","l2Pe9ZN7-4c"],["Haitian Scarface — Kodak Black","_HP7Moy4cgM"],["Tèt Kale Bobis — Kodak Black & Michaël Brun","9AGbxTwYsyA"],["Jessica — Michaël Brun, J Balvin, SAINt JHN, Charly Black & J Perry","bUJDhV9vbtQ"],["6:45 — Naïka","LyvDsTV6L0E"],["Magic Gouyad #6 — R Dydy","zsSHO1MfUdY"],["Tranble — Roody Roodboy","Xps0kdhpD2c"],["Ville — Top Adlerman","_QmyPW-GoJY"],["Tu Me Touches — T-Vice","VKzozXb92CI"],["Guantanamera — Wyclef Jean feat. Ms. Lauryn Hill, Celia Cruz & Jeni Fujita","mSdpLMRTwA8"]]},{"name":"Game Songs","nameAr":"أغاني اللعبة 🎮","genre":"أغاني اللعبة — مهمات ومشاهد وتريلرات وألبوم، مش على محطة راديو","hosts":"من المهمات والمشاهد والتريلرات والألبوم","hostsEn":"From missions, cutscenes, trailers & the album","hue":[45,322],"gameSongs":true,"total":37,"songs":[["Sensimilla — 100 gecs","tVZ81eL_pQI","add","",""],["DROGA DE DISEÑADOR (Honey Dijon Remix) — Tokischa",null,"add","الريمكس مش موجود لوحده على YouTube","Remix not on YouTube on its own"],["Come Down To Vice City — Diplo & MAG","TDXnX6VT8pI","add","",""],["Burn This Sh*t Down — Travis Scott","2sUhJahVWyQ","add","مطاردة الشرطة — الفصل 1","Chapter 1 police chase"],["Piano Concerto No. 1 in B-flat minor, Op. 23: I. Allegro non troppo e molto maestoso — Pyotr Ilyich Tchaikovsky","NwOetsi7tPI","add","",""],["Adagio for Strings, Op. 11 — Samuel Barber","5zHOYNTLSx4","add","",""],["Run Away With Me (Overmono Pegassi Mix) — Carly Rae Jepsen","IJGH-ew1uuY","add","",""],["The Auld Triangle — The Dubliners","v1EI2bnadGk","add","",""],["Itchin' for a Scratch — Force M.D.'s","dfXX-BTp_wY","add","",""],["The Bubble Bunch — Jimmy Spicer","t_yy78Q4fmo","add","",""],["Low Rider — War","BsrqKE1iqqo","add","",""],["Secret — Taylor Felt & ALXi","ZqH8khqab1Q","add","",""],["Freak On a Leash — Korn","jRGrNDV2mKc","add","",""],["In The End — Linkin Park","eVTXPUF4Oz4","add","",""],["Starting From Zero — Justice feat. Michael McDonald","hYvK824FQK8","mission","المشهد الافتتاحي","Opening cutscene"],["My Only Vice — Justice & The Weeknd","8HbTVEnDTAU","mission","الفصل 5","Chapter 5"],["Penthouse (Finale) — Justice feat. King Gizzard & The Lizard Wizard","tDeI0qLtUtc","mission","النهاية","Finale"],["Just Like Paradise — David Lee Roth","V_HTfGSz4fk","mission","بداية الفصل 1","Start of Chapter 1"],["Drive — The Cars","xuZA6qiJVfU","mission","مشوار الرجوع للبيت — الفصل 1","Chapter 1 drive home"],["Run Away With Me — Carly Rae Jepsen","TeccAtqd5K8","mission","Day Release — الفصل 1","Day Release, Chapter 1"],["Money for Nothing — Dire Straits","wTP2RUD_cL0","mission","Breakfast Run — الفصل 2","Breakfast Run, Chapter 2"],["Too Much Time On My Hands — Styx","5XcKBmdfpWs","mission","",""],["Go Easy — Dua Lipa","jiC-FwD3KwY","mission","مونتاج تمرين Lucia — الفصل 4","Lucia gym montage, Chapter 4"],["Searching — Change","MbIwR6EUmN8","mission","قبل تترات الافتتاح","Before the opening credits"],["Love Is a Long Road — Tom Petty","xAgUYyosqVM","trailer","التريلر 1","Trailer 1"],["Hot Together — The Pointer Sisters","H3Aay-47ZT0","trailer","التريلر 2","Trailer 2"],["Thunder Island — Jay Ferguson","kJpPmXOB7eE","trailer","",""],["Child Support — Zenglen","6u4RnEPJXmY","trailer","",""],["Everybody Have Fun Tonight — Wang Chung","BoXu6QmxpJE","trailer","",""],["Talkin' to Myself Again — Tammy Wynette","QG52v7AOVVU","trailer","",""],["Flower in a Hurricane — Justice feat. Tame Impala, SZA & King Gizzard","5dPwBWvmcbQ","trailer","تريلر الإطلاق","Launch Trailer"],["Touch & Go — Anitta","VlFqVPzvHkU","album","",""],["Cooties (Remix) — Real Dimez & Sexyy Red","qeRJE59T5qM","album","",""],["50 Bands — Latto feat. Flo Milli","i5WHHH05LYk","album","",""],["Granforma — Overmono","Lw4Hnkg9I7g","album","",""],["Windsor Drop — Overmono","gEFsqZttmIg","album","",""],["Pusher — Justice feat. Gesaffelstein","Ip_Kc3EQiOI","album","من موسيقى اللعبة (Score)","From the score"]]},{"name":"The Wipe","genre":"حوارية — كوميديا ومكالمات","hosts":"Ask Dr. Nita (Anitta) و El Otro Lado (John Leguizamo) و She Got Assets (Janelle James)","hue":[200,250],"talk":true,"radioYt":"XuY_eGGcyWw","radioBackup":"ur_PsGA1D4U","radioChapters":[[0,"The Wipe"],[115,"Part 1 — The Wipe"],[586,"Part 2 — The Wipe"],[1086,"Part 3 — The Wipe"],[1631,"Part 4 — The Wipe"],[1948,"Part 5 — The Wipe"],[2343,"Part 6 — The Wipe"],[2743,"Part 7 — The Wipe"],[3094,"Part 8 — The Wipe"],[3392,"Part 9 — The Wipe"],[3842,"Part 10 — The Wipe"],[4254,"Part 11 — The Wipe"],[4797,"Part 12 — The Wipe"],[5127,"Part 13 — The Wipe"],[5409,"Part 14 — The Wipe"],[5886,"Part 15 — The Wipe"],[6313,"Part 16 — The Wipe"],[6561,"Part 17 — The Wipe"],[6950,"Part 18 — The Wipe"],[7414,"Part 19 — The Wipe"],[7893,"Part 20 — The Wipe"],[8547,"Part 21 — The Wipe"],[8861,"Part 22 — The Wipe"],[9210,"Part 23 — The Wipe"],[9726,"Part 24 — The Wipe"],[10145,"Part 25 — The Wipe"],[10684,"Part 26 — The Wipe"],[11321,"Part 27 — The Wipe"],[11907,"Part 28 — The Wipe"]],"durationSec":12019},{"name":"WKTT","genre":"حوارية — سخرية سياسية ورياضة","hosts":"The Richard Bastion Show (Jason Sudeikis) و Hit the Bricks","hue":[355,25],"talk":true,"radioYt":"Yo0JCZsmN4E","radioBackup":"agfhKPkOJgg","radioChapters":[[0,"WKTT"],[123,"Part 1 — WKTT"],[279,"Part 2 — WKTT"],[711,"Part 3 — WKTT"],[925,"Part 4 — WKTT"],[1314,"Part 5 — WKTT"],[1616,"Part 6 — WKTT"],[1932,"Part 7 — WKTT"],[2138,"Part 8 — WKTT"],[2426,"Part 9 — WKTT"],[2585,"Part 10 — WKTT"],[2955,"Part 11 — WKTT"],[3168,"Part 12 — WKTT"],[3891,"Part 13 — WKTT"],[4074,"Part 14 — WKTT"],[4326,"Part 15 — WKTT"],[4690,"Part 16 — WKTT"],[5164,"Part 17 — WKTT"],[5609,"Part 18 — WKTT"]],"durationSec":6306}];
@@ -563,9 +570,30 @@ var playingMine=false, mineIndex=-1, queueNext=null, currentChapter=-1, pollTime
 var loadedKey="", currentPlayIdx=-1, pendingChapter=-1, backupTriedFor="";
 /* background playback: remember what the user wants, never pause on hide */
 var wantPlaying=false, userPaused=false, bgResumeTries=0, lastMetaKey="";
+/* Repeat-all: when a queue ends it restarts from the beginning by itself.
+   Default ON; the 🔁 toggle (player + driving HUD) is remembered on this device. */
+var repeatAll=true;
+try{var savedRepeat=localStorage.getItem("gtaViRepeatAll");if(savedRepeat==="0")repeatAll=false;else if(savedRepeat==="1")repeatAll=true;}catch(e){}
+var endedHandledAt=0, endedFirstSeen=0, endedRetries=0, manualChangeAt=0, mineShufflePlayed={};
+var spotifyApi=null, spotifyController=null, spotifyCurrent=null, spotifyPaused=true,
+    spotifyWasPlaying=false, spotifyEndedTimer=null, spotifyStoppedAtEnd=false, lastSpotifyUri="";
+function wrapIndex(i,len){return len>0?(((i%len)+len)%len):-1}
+function advanceIndex(i,len,dir,shuffleOn){
+  if(len<=0)return -1;
+  if(len===1)return 0;
+  if(shuffleOn&&dir>0){var r;do{r=Math.floor(Math.random()*len)}while(r===i);return r}
+  return wrapIndex(i+dir,len);
+}
+function syncRepeatBtn(){
+  var label=t("repeat")+" · "+(repeatAll?t("onWord"):t("offWord"));
+  ["repeatLabel","driveRepeatLabel"].forEach(function(id){var el=$(id);if(el)el.textContent=label});
+  ["repeatBtn","driveRepeatBtn"].forEach(function(id){var el=$(id);if(el){el.setAttribute("aria-pressed",repeatAll?"true":"false");el.setAttribute("aria-label",t("repeatAria"))}});
+}
+function applyLoopSetting(){if(playerReady)try{player.setLoop(repeatAll)}catch(e){}}
+function schedulePlayRetries(){[600,1600].forEach(function(ms){setTimeout(tryResumePlayback,ms)})}
 var mySongs=[], storageOk=true;
 try{var raw=localStorage.getItem("gtaViMySongs"); if(raw){var parsedMine=JSON.parse(raw); if(Array.isArray(parsedMine))mySongs=parsedMine.filter(function(x){return x&&x.id&&x.title&&(x.src==="youtube"||x.src==="spotify")});}}catch(e){storageOk=false}
-function saveMine(){try{localStorage.setItem("gtaViMySongs",JSON.stringify(mySongs));storageOk=true}catch(e){storageOk=false} updateStorageNote();}
+function saveMine(){mineShufflePlayed={};try{localStorage.setItem("gtaViMySongs",JSON.stringify(mySongs));storageOk=true}catch(e){storageOk=false} updateStorageNote();}
 function $(id){return document.getElementById(id)}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function initials(name){var w=name.replace(/[^A-Za-z0-9 ]/g," ").split(/\s+/).filter(Boolean).filter(function(x){return x.toUpperCase()!=="THE"&&x.toUpperCase()!=="OF"&&!/^[0-9]+$/.test(x)});if(w.length===1)return w[0].slice(0,2).toUpperCase();return (w.slice(0,2).map(function(x){return x[0].toUpperCase()}).join("")||"FM")}
@@ -637,7 +665,7 @@ function updatePlaybackState(){
     var st="none";
     if(playerReady&&mode!=="spotify"){var ps=player.getPlayerState();
       st=(ps===YT.PlayerState.PLAYING||ps===YT.PlayerState.BUFFERING)?"playing":(started?"paused":"none");}
-    else if(started)st=wantPlaying?"playing":"paused";
+    else if(started)st=(mode==="spotify"?(spotifyWasPlaying&&!spotifyPaused):wantPlaying)?"playing":"paused";
     navigator.mediaSession.playbackState=st;
     if(playerReady&&mode!=="spotify"&&navigator.mediaSession.setPositionState){
       var d=player.getDuration?player.getDuration():0, pos=player.getCurrentTime?player.getCurrentTime():0;
@@ -677,6 +705,104 @@ window.onYouTubeIframeAPIReady=function(){
   if(pendingPlayerCbs.length)ensurePlayer(function(){});
   if($("driving").classList.contains("open")&&!driveVideoPlaying&&typeof startDriveVideo==="function")startDriveVideo();
 };
+function playQueuedNext(){
+  if(!queueNext)return false;
+  var q=queueNext;queueNext=null;playMineSong(q);
+  toast(t("nowQueued")+q.title);updatePlaybackState();return true;
+}
+/* A song the user queued with "play after current" starts when the current
+   song/segment rolls over on its own (not when the user jumps manually). */
+function maybePlayQueuedOnAdvance(){
+  return !!(queueNext&&Date.now()-manualChangeAt>4000&&playQueuedNext());
+}
+function stopAtQueueEnd(){wantPlaying=false;setPlayIcon("\u25B6");updatePlaybackState()}
+function restartQueue(attempt){
+  wantPlaying=true;userPaused=false;
+  if(playingMine){stepMine(1,true);schedulePlayRetries();return}
+  if(mode==="radio"){
+    var ch=activeChapters();
+    if(shuffle&&ch.length>1){seekChapter(advanceIndex(currentChapter,ch.length,1,true));return}
+    if(attempt>0&&current.radioYt){
+      player.loadVideoById({videoId:current.radioYt,startSeconds:0});
+      loadedKey="radio:"+current.name;startPoll();
+    }else{try{player.seekTo(0,true);player.playVideo()}catch(e){}}
+    currentChapter=ch.length?0:-1;
+    if(ch.length)setSongTitle(chapterTitle(ch[0],0));
+    markActiveSong();schedulePlayRetries();return;
+  }
+  if(mode==="yt"){
+    var list=playableSongs(current);if(!list.length)return;
+    if(shuffle&&list.length>1){loadStationPlaylist(advanceIndex(currentPlayIdx,list.length,1,true));schedulePlayRetries();return}
+    if(attempt>0||loadedKey!=="station:"+current.name)loadStationPlaylist(0);
+    else{
+      try{player.playVideoAt(0);player.playVideo()}catch(e){loadStationPlaylist(0)}
+      currentPlayIdx=0;setSongTitle(list[0][0]);markActiveSong();
+    }
+    schedulePlayRetries();
+  }
+}
+function handleQueueEnded(){
+  var now=Date.now();if(now-endedHandledAt<1500)return;endedHandledAt=now;
+  if(playQueuedNext())return;
+  if(!wantPlaying||userPaused)return;
+  /* A playlist player may report ENDED between songs: if we are not on the
+     last item and playback does not roll over by itself, step inside the
+     queue instead of restarting it. A watchdog retry (attempt>0) means the
+     queue really is finished, so it falls through to the repeat logic. */
+  if(endedRetries===0&&!playingMine&&mode==="yt"){
+    var list=playableSongs(current),pi=-1;
+    try{pi=player.getPlaylistIndex()}catch(e){}
+    if(pi>=0&&pi<list.length-1){
+      setTimeout(function(){try{if(player.getPlayerState()===YT.PlayerState.ENDED)player.nextVideo()}catch(e){}},900);
+      return;
+    }
+  }
+  if(endedRetries===0&&playingMine&&mySongs[mineIndex]&&mySongs[mineIndex].kind==="playlist"){
+    var pl=null,mpi=-1;
+    try{pl=player.getPlaylist();mpi=player.getPlaylistIndex()}catch(e){}
+    if(pl&&mpi>=0&&mpi<pl.length-1){
+      setTimeout(function(){try{if(player.getPlayerState()===YT.PlayerState.ENDED)player.nextVideo()}catch(e){}},900);
+      return;
+    }
+  }
+  if(playingMine){
+    if(shuffle||mineIndex<mySongs.length-1||repeatAll){
+      stepMine(1,true);schedulePlayRetries();updatePlaybackState();return;
+    }
+    stopAtQueueEnd();return;
+  }
+  if(!repeatAll){stopAtQueueEnd();return}
+  restartQueue(endedRetries);updatePlaybackState();
+}
+/* Safety net: if the ENDED event is missed (background tab, embed quirks),
+   a player sitting in ENDED while the user wants playback restarts the queue. */
+function checkEndedWatchdog(){
+  if(!playerReady||mode==="spotify"||!started)return;
+  var st;try{st=player.getPlayerState()}catch(e){return}
+  if(st!==YT.PlayerState.ENDED){endedFirstSeen=0;return}
+  if(!wantPlaying||userPaused)return;
+  var now=Date.now();
+  if(!endedFirstSeen){endedFirstSeen=now;return}
+  if(now-endedFirstSeen>1200&&now-endedHandledAt>2500&&endedRetries<4){
+    endedRetries++;handleQueueEnded();
+  }
+}
+function toggleRepeat(){
+  repeatAll=!repeatAll;mineShufflePlayed={};
+  try{localStorage.setItem("gtaViRepeatAll",repeatAll?"1":"0")}catch(e){}
+  syncRepeatBtn();applyLoopSetting();
+  toast(t(repeatAll?"repeatOnToast":"repeatOffToast"));
+  if(!repeatAll)return;
+  /* Turning repeat on after a queue already stopped at its end restarts it. */
+  if(spotifyStoppedAtEnd){spotifyStoppedAtEnd=false;handleSpotifyEnded(true);return}
+  if(playerReady&&mode!=="spotify"&&started){
+    try{
+      if(player.getPlayerState()===YT.PlayerState.ENDED){
+        wantPlaying=true;userPaused=false;endedHandledAt=0;endedRetries=1;handleQueueEnded();
+      }
+    }catch(e){}
+  }
+}
 function ensurePlayer(cb){
   if(playerReady){cb();return}
   pendingPlayerCbs.push(cb);
@@ -687,16 +813,9 @@ function ensurePlayer(cb){
     events:{onReady:function(){playerReady=true;playerCreating=false;var cbs=pendingPlayerCbs;pendingPlayerCbs=[];cbs.forEach(function(f){f()})},
       onStateChange:function(e){
         setPlayIcon((e.data===YT.PlayerState.PLAYING)?"⏸":"▶");
-        if(e.data===YT.PlayerState.PLAYING){consecutiveErrors=0;wantPlaying=true;userPaused=false;bgResumeTries=0}
+        if(e.data===YT.PlayerState.PLAYING){consecutiveErrors=0;wantPlaying=true;userPaused=false;bgResumeTries=0;endedRetries=0;endedFirstSeen=0;applyLoopSetting()}
         if(e.data===YT.PlayerState.PAUSED&&document.hidden&&wantPlaying&&!userPaused)scheduleBgResume();
-        if(e.data===YT.PlayerState.ENDED){
-          if(queueNext){var q=queueNext;queueNext=null;playMineSong(q);toast(t("nowQueued")+q.title);updatePlaybackState();return}
-          if(wantPlaying&&!userPaused){
-            if(playingMine){stepMine(1,true);updatePlaybackState();return}
-            if(mode==="radio"){try{player.seekTo(0,true);player.playVideo()}catch(err){} updatePlaybackState();return}
-            if(mode==="yt"){loadStationPlaylist(0);updatePlaybackState();return}
-          }
-        }
+        if(e.data===YT.PlayerState.ENDED)handleQueueEnded();
         updateNowSong();updatePlaybackState();
       },
       onError:function(){
@@ -704,10 +823,25 @@ function ensurePlayer(cb){
           backupTriedFor=current.name;
           player.loadVideoById(current.radioBackup);loadedKey="radio:"+current.name;startPoll();updateNowSong();return;
         }
-        if(mode==="yt"&&!playingMine&&started&&consecutiveErrors<5){
-          consecutiveErrors++;toast(t("songSkipped"));
-          try{player.nextVideo()}catch(e){}
-          setTimeout(updateNowSong,700);return;
+        if(playingMine&&started&&mySongs[mineIndex]&&mySongs[mineIndex].src==="youtube"&&mySongs[mineIndex].kind!=="playlist"){
+          if(mySongs.length>1&&consecutiveErrors<mySongs.length){
+            consecutiveErrors++;toast(t("songSkipped"));stepMine(1,true);return;
+          }
+          wantPlaying=false;setPlayIcon("\u25B6");toast(t("songUnavailable"));return;
+        }
+        if(mode==="yt"&&!playingMine&&started){
+          var list=playableSongs(current);
+          if(list.length&&consecutiveErrors<list.length){
+            consecutiveErrors++;if(consecutiveErrors===1)toast(t("songSkipped"));
+            var pi=-1;try{pi=player.getPlaylistIndex()}catch(err){}
+            if(pi<0)pi=currentPlayIdx;
+            if(pi+1>=list.length&&!repeatAll){stopAtQueueEnd();toast(t("songUnavailable"));return}
+            var nxt=wrapIndex(pi+1,list.length);
+            try{player.playVideoAt(nxt);player.playVideo()}catch(err){try{player.nextVideo()}catch(e2){}}
+            currentPlayIdx=nxt;setSongTitle(list[nxt][0]);markActiveSong();
+            setTimeout(updateNowSong,700);return;
+          }
+          stopAtQueueEnd();toast(t("songUnavailable"));return;
         }
         toast(t("songUnavailable"))}}});
 }
@@ -715,6 +849,7 @@ function tryResumePlayback(){
   if(!wantPlaying||userPaused||!playerReady||mode==="spotify")return;
   try{var ps=player.getPlayerState();
     if(ps===YT.PlayerState.PAUSED||ps===YT.PlayerState.CUED||ps===YT.PlayerState.UNSTARTED)player.playVideo();
+    else if(ps===YT.PlayerState.ENDED&&repeatAll)handleQueueEnded();
   }catch(e){}
 }
 function scheduleBgResume(){
@@ -745,14 +880,14 @@ function loadStationPlaylist(index){
   index=Math.max(0,Math.min(index||0,ids.length-1));
   player.loadPlaylist(ids,index,0);
   loadedKey="station:"+current.name;currentPlayIdx=index;
-  if(shuffle)setTimeout(function(){try{player.setShuffle(true)}catch(e){}},700);
+  setTimeout(function(){applyLoopSetting();if(shuffle)try{player.setShuffle(true)}catch(e){}},700);
   setSongTitle(playableSongs(current)[index][0]);startPoll();
 }
 function loadCurrent(autoplay,index){
   started=true;wantPlaying=autoplay!==false;if(wantPlaying)userPaused=false;
   $("cover").style.display="none";
   if(mode==="spotify"&&!playingMine){showSpotify(current.spotify,"playlist");return}
-  $("spotifyFrame").style.display="none";$("ytHolder").style.display="block";
+  hideSpotify();$("ytHolder").style.display="block";
   ensurePlayer(function(){
     if(playingMine&&mineIndex>=0){loadMineIntoPlayer(mySongs[mineIndex]);return}
     if(mode==="radio"&&current.radioYt){
@@ -765,28 +900,119 @@ function loadCurrent(autoplay,index){
     if(!autoplay)player.pauseVideo();
   });
 }
+function hideSpotify(){
+  var h=$("spotifyHolder"),f=$("spotifyFrame");
+  if(h)h.style.display="none";
+  if(f){f.style.display="none";if(!spotifyController&&f.getAttribute("src"))f.removeAttribute("src")}
+  if(spotifyController)try{spotifyController.pause()}catch(e){}
+  spotifyWasPlaying=false;spotifyPaused=true;
+  if(spotifyEndedTimer){clearTimeout(spotifyEndedTimer);spotifyEndedTimer=null}
+}
+/* Spotify via its IFrame API when available, so the end of a Spotify queue
+   is visible here and repeat-all can restart it / advance My Songs.
+   Falls back to the plain embed iframe if the API script is blocked. */
 function showSpotify(id,kind){
   $("ytHolder").style.display="none";loadedKey="";
-  var f=$("spotifyFrame");f.style.display="block";
-  f.src="https://open.spotify.com/embed/"+kind+"/"+id+"?utm_source=generator&theme=0";
   if(playerReady)try{player.pauseVideo()}catch(e){}
-  wantPlaying=false;setPlayIcon("▶");updatePlaybackState();
+  if(mode!=="spotify"){mode="spotify";syncModeButtons()}
+  spotifyCurrent={id:id,kind:kind};
+  spotifyWasPlaying=false;spotifyStoppedAtEnd=false;lastSpotifyUri="";
+  if(spotifyEndedTimer){clearTimeout(spotifyEndedTimer);spotifyEndedTimer=null}
+  wantPlaying=true;userPaused=false;setPlayIcon("\u25B6");startPoll();
+  var uri="spotify:"+kind+":"+id;
+  if(spotifyApi){
+    $("spotifyFrame").style.display="none";
+    var holder=$("spotifyHolder");holder.style.display="block";
+    if(spotifyController){
+      try{spotifyController.loadUri(uri)}catch(e){}
+      setTimeout(function(){try{spotifyController.play()}catch(e){}},700);
+    }else{
+      spotifyApi.createController(holder,{uri:uri,width:"100%",height:"100%"},function(ctrl){
+        spotifyController=ctrl;
+        ctrl.addListener("playback_update",onSpotifyUpdate);
+        ctrl.addListener("ready",function(){
+          if(mode==="spotify"&&wantPlaying&&!userPaused)try{ctrl.play()}catch(e){}
+        });
+      });
+    }
+  }else{
+    $("spotifyHolder").style.display="none";
+    var f=$("spotifyFrame");f.style.display="block";
+    f.src="https://open.spotify.com/embed/"+kind+"/"+id+"?utm_source=generator&theme=0";
+  }
+  updatePlaybackState();
 }
-function startPoll(){if(pollTimer)return;pollTimer=setInterval(function(){updateNowSong();updatePlaybackState()},1000)}
+window.onSpotifyIframeApiReady=function(api){
+  spotifyApi=api;
+  if(mode==="spotify"&&spotifyCurrent&&started)showSpotify(spotifyCurrent.id,spotifyCurrent.kind);
+};
+function onSpotifyUpdate(e){
+  if(mode!=="spotify")return;
+  var d=(e&&e.data)||{};
+  spotifyPaused=!!d.isPaused;
+  if(!d.isPaused&&(d.position||0)>0){spotifyWasPlaying=true;consecutiveErrors=0;setPlayIcon("\u23F8")}
+  else if(d.isPaused)setPlayIcon("\u25B6");
+  if(d.playingURI&&lastSpotifyUri&&d.playingURI!==lastSpotifyUri&&spotifyWasPlaying&&maybePlayQueuedOnAdvance()){
+    lastSpotifyUri=d.playingURI;return;
+  }
+  if(d.playingURI)lastSpotifyUri=d.playingURI;
+  var dur=d.duration||0,pos=d.position||0;
+  if(dur>0&&pos>=dur-700&&d.isPaused&&spotifyWasPlaying){
+    /* Confirm it stays ended (not a gap between tracks) before restarting. */
+    if(!spotifyEndedTimer)spotifyEndedTimer=setTimeout(function(){
+      spotifyEndedTimer=null;
+      if(spotifyPaused&&spotifyWasPlaying)handleSpotifyEnded(false);
+    },1400);
+  }else if(spotifyEndedTimer&&pos<dur-2000){
+    clearTimeout(spotifyEndedTimer);spotifyEndedTimer=null;
+  }
+  updatePlaybackState();
+}
+function handleSpotifyEnded(force){
+  if(!force&&playQueuedNext())return;
+  spotifyWasPlaying=false;
+  if(!repeatAll&&!force&&!(playingMine&&(shuffle||mineIndex<mySongs.length-1))){
+    spotifyStoppedAtEnd=true;stopAtQueueEnd();return;
+  }
+  wantPlaying=true;userPaused=false;
+  if(playingMine){stepMine(1,true);schedulePlayRetries();return}
+  if(spotifyCurrent){
+    var uri="spotify:"+spotifyCurrent.kind+":"+spotifyCurrent.id;
+    lastSpotifyUri="";
+    if(spotifyController){
+      try{spotifyController.loadUri(uri)}catch(e){}
+      setTimeout(function(){try{spotifyController.play()}catch(e){}},700);
+      setTimeout(function(){try{spotifyController.play()}catch(e){}},1700);
+    }else showSpotify(spotifyCurrent.id,spotifyCurrent.kind);
+  }
+  updatePlaybackState();
+}
+function startPoll(){if(pollTimer)return;pollTimer=setInterval(function(){updateNowSong();checkEndedWatchdog();updatePlaybackState()},1000)}
 function activeChapters(){return current.radioChapters||[]}
 function chapterAt(t){var ch=activeChapters();var idx=-1;for(var i=0;i<ch.length;i++){if(t>=ch[i][0])idx=i;else break}return idx}
 function updateNowSong(){
   if(!playerReady||mode==="spotify")return;
   try{
-    if(playingMine&&mineIndex>=0){setSongTitle(mySongs[mineIndex].title);return}
+    if(playingMine&&mineIndex>=0){
+      var ms=mySongs[mineIndex];
+      if(queueNext&&ms&&ms.kind==="playlist"&&player.getPlaylistIndex){
+        var mpi2=player.getPlaylistIndex();
+        if(mpi2>=0&&currentPlayIdx>=0&&mpi2!==currentPlayIdx&&maybePlayQueuedOnAdvance())return;
+        if(mpi2>=0)currentPlayIdx=mpi2;
+      }
+      setSongTitle(mySongs[mineIndex].title);return}
     if(mode==="radio"){
       var t=player.getCurrentTime?player.getCurrentTime():0;var idx=chapterAt(t);
-      if(idx>=0){if(idx!==currentChapter){currentChapter=idx;markActiveSong()}setSongTitle(chapterTitle(activeChapters()[idx],idx))}
+      if(idx>=0){if(idx!==currentChapter){
+        if(currentChapter>=0&&maybePlayQueuedOnAdvance())return;
+        currentChapter=idx;markActiveSong()}setSongTitle(chapterTitle(activeChapters()[idx],idx))}
       return;
     }
     var pi=(player.getPlaylistIndex)?player.getPlaylistIndex():-1;
     var list=playableSongs(current);
-    if(pi>=0&&list[pi]){if(pi!==currentPlayIdx){currentPlayIdx=pi;markActiveSong()}setSongTitle(list[pi][0])}
+    if(pi>=0&&list[pi]){if(pi!==currentPlayIdx){
+      if(currentPlayIdx>=0&&maybePlayQueuedOnAdvance())return;
+      currentPlayIdx=pi;markActiveSong()}setSongTitle(list[pi][0])}
   }catch(e){}
 }
 
@@ -845,9 +1071,9 @@ function setMode(m){
 
 /* ---------- song controls: real next / previous ---------- */
 function seekChapter(idx){
-  wantPlaying=true;userPaused=false;
+  wantPlaying=true;userPaused=false;manualChangeAt=Date.now();
   var ch=activeChapters();if(!ch.length)return;
-  idx=((idx%ch.length)+ch.length)%ch.length;
+  idx=wrapIndex(idx,ch.length);
   if(!started||loadedKey!=="radio:"+current.name){pendingChapter=idx;mode="radio";syncModeButtons();loadCurrent(true);setSongTitle(chapterTitle(ch[idx],idx));return}
   ensurePlayer(function(){player.seekTo(ch[idx][0]+0.5,true);player.playVideo();currentChapter=idx;setSongTitle(chapterTitle(ch[idx],idx));markActiveSong()});
 }
@@ -857,32 +1083,48 @@ function ensureStationLoaded(cb){
   ensurePlayer(function(){setTimeout(function(){if(playerReady)cb()},600)});
 }
 function nextSong(){
-  wantPlaying=true;userPaused=false;
-  if(mode==="spotify"&&!playingMine){toast(t("spotifyNext"));return}
+  wantPlaying=true;userPaused=false;manualChangeAt=Date.now();
   if(!started){loadCurrent(true);return}
   if(playingMine){stepMine(1);return}
+  if(mode==="spotify"){
+    if(spotifyController)try{spotifyController.nextTrack()}catch(e){}
+    else toast(t("spotifyNext"));
+    return;
+  }
   if(mode==="radio"){ensurePlayer(function(){
     var ch=activeChapters();
-    if(shuffle&&ch.length>1){var r;do{r=Math.floor(Math.random()*ch.length)}while(r===currentChapter);seekChapter(r)}
+    if(shuffle&&ch.length>1)seekChapter(advanceIndex(currentChapter,ch.length,1,true));
     else seekChapter(chapterAt(player.getCurrentTime())+1);
   });return}
-  ensureStationLoaded(function(){player.nextVideo();setTimeout(updateNowSong,700)});
+  ensureStationLoaded(function(){
+    /* Manual next wraps past the last song even with repeat off:
+       borrow the player's loop for this one step, then restore it. */
+    try{player.setLoop(true);player.nextVideo()}catch(e){}
+    setTimeout(function(){applyLoopSetting();updateNowSong()},900);
+  });
 }
 function prevSong(){
-  wantPlaying=true;userPaused=false;
-  if(mode==="spotify"&&!playingMine){toast(t("spotifyPrev"));return}
+  wantPlaying=true;userPaused=false;manualChangeAt=Date.now();
   if(!started){loadCurrent(true);return}
   if(playingMine){stepMine(-1);return}
+  if(mode==="spotify"){
+    if(spotifyController)try{spotifyController.previousTrack()}catch(e){}
+    else toast(t("spotifyPrev"));
+    return;
+  }
   if(mode==="radio"){ensurePlayer(function(){
     var t=player.getCurrentTime();var idx=chapterAt(t);
     if(idx>=0&&t-activeChapters()[idx][0]>4)seekChapter(idx);else seekChapter(idx-1);
   });return}
-  ensureStationLoaded(function(){player.previousVideo();setTimeout(updateNowSong,700)});
+  ensureStationLoaded(function(){
+    try{player.setLoop(true);player.previousVideo()}catch(e){}
+    setTimeout(function(){applyLoopSetting();updateNowSong()},900);
+  });
 }
 function playSongAt(playIdx){
   /* playIdx = index inside playableSongs(current) */
-  mode="yt";playingMine=false;wantPlaying=true;userPaused=false;syncModeButtons();started=true;$("cover").style.display="none";
-  $("spotifyFrame").style.display="none";$("ytHolder").style.display="block";
+  mode="yt";playingMine=false;wantPlaying=true;userPaused=false;manualChangeAt=Date.now();syncModeButtons();started=true;$("cover").style.display="none";
+  hideSpotify();$("ytHolder").style.display="block";
   ensurePlayer(function(){
     if(loadedKey==="station:"+current.name){player.playVideoAt(playIdx);currentPlayIdx=playIdx;
       setSongTitle(playableSongs(current)[playIdx][0]);markActiveSong();}
@@ -892,7 +1134,14 @@ function playSongAt(playIdx){
 }
 function togglePlay(){
   if(!started){loadCurrent(true);return}
-  if(mode==="spotify"){toast(t("spotifyPlay"));return}
+  if(mode==="spotify"){
+    if(spotifyController){
+      if(spotifyPaused){userPaused=false;wantPlaying=true;try{spotifyController.play()}catch(e){}}
+      else{userPaused=true;wantPlaying=false;try{spotifyController.pause()}catch(e){}}
+      setTimeout(updatePlaybackState,300);
+    }else toast(t("spotifyPlay"));
+    return;
+  }
   ensurePlayer(function(){
     var st=player.getPlayerState();
     if(st===YT.PlayerState.PLAYING){userPaused=true;wantPlaying=false;player.pauseVideo()}
@@ -1129,15 +1378,16 @@ function renderMine(){
 }
 function loadMineIntoPlayer(s){
   if(s.src==="spotify"){showSpotify(s.id,s.kind);setSongTitle(s.title);return}
-  $("spotifyFrame").style.display="none";$("ytHolder").style.display="block";
-  if(s.kind==="playlist")player.loadPlaylist({list:s.id,listType:"playlist",index:0});
+  hideSpotify();$("ytHolder").style.display="block";
+  if(s.kind==="playlist"){currentPlayIdx=-1;player.loadPlaylist({list:s.id,listType:"playlist",index:0});
+    setTimeout(applyLoopSetting,700)}
   else if(s.start)player.loadVideoById({videoId:s.id,startSeconds:s.start});
   else player.loadVideoById(s.id);
   loadedKey="mine";setSongTitle(s.title);startPoll();
 }
 function playMineAt(i,keepScroll){
   if(i<0||i>=mySongs.length)return;
-  playingMine=true;mineIndex=i;started=true;wantPlaying=true;userPaused=false;
+  playingMine=true;mineIndex=i;mineShufflePlayed[i]=true;started=true;wantPlaying=true;userPaused=false;
   $("cover").style.display="none";
   $("nowName").textContent=t("mySongs");$("nowGenre").textContent=t("mineGenre");
   $("nowHosts").textContent=t("mineHosts");
@@ -1157,8 +1407,16 @@ function stepMine(dir,fromEnded){
   if(!mySongs.length)return;
   var next;
   if(mineIndex<0)next=dir>0?0:mySongs.length-1;
-  else if(shuffle&&mySongs.length>1){do{next=Math.floor(Math.random()*mySongs.length)}while(next===mineIndex)}
-  else next=(mineIndex+dir+mySongs.length)%mySongs.length;
+  else if(shuffle&&dir>0&&mySongs.length>1){
+    var cands=[];
+    for(var i=0;i<mySongs.length;i++)if(i!==mineIndex&&!mineShufflePlayed[i])cands.push(i);
+    if(cands.length)next=cands[Math.floor(Math.random()*cands.length)];
+    else if(repeatAll||!fromEnded){
+      mineShufflePlayed={};mineShufflePlayed[mineIndex]=true;
+      next=advanceIndex(mineIndex,mySongs.length,1,true);
+    }else{stopAtQueueEnd();return}
+  }
+  else next=advanceIndex(mineIndex,mySongs.length,dir,false);
   playMineAt(next,fromEnded);
 }
 function addStatus(msg){var el=$("addStatus");if(el)el.textContent=msg||""}
@@ -1497,7 +1755,7 @@ catCover:"الغلاف",catPanel:"من الغلاف",catJL:"Jason & Lucia",catCh
 nowSong:"الأغنية:",coverHint:"اضغط للتشغيل — أغاني كاملة",coverHintTalk:"اضغط للتشغيل — بث حواري كامل 🎙",coverHintGame:"اضغط للتشغيل — أغاني من اللعبة 🎮",coverHintPartial:"اضغط للتشغيل — قائمة جزئية، العدد مكتوب فوق",coverHintMine:"اضغط للتشغيل — أغانيّ 🎧",pressPlayHint:"اضغط تشغيل، وبعدين غيّر الأغنية بـ ⏮ ⏭ زي ما تحب",
 songControls:"🎵 الأغنية — غيّرها زي ما تحب",prevSong:"السابقة",nextSong:"التالية",
 prevSongAria:"الأغنية اللي قبلها",nextSongAria:"الأغنية اللي بعدها",playPauseAria:"تشغيل أو إيقاف مؤقت",
-shuffle:"عشوائي",songList:"قائمة الأغاني",stationControls:"📻 المحطة — زي اللعبة",
+shuffle:"عشوائي",repeat:"تكرار",onWord:"شغال",offWord:"مقفول",repeatAria:"تكرار القائمة من الأول لما تخلص",repeatOnToast:"🔁 التكرار شغال — القائمة هتعيد من الأول لوحدها لما تخلص.",repeatOffToast:"🔁 التكرار مقفول — التشغيل هيقف لما القائمة تخلص.",songList:"قائمة الأغاني",stationControls:"📻 المحطة — زي اللعبة",
 prevStation:"المحطة اللي قبلها",nextStation:"المحطة اللي بعدها",stations:"المحطات",
 addSong:"➕ أضف أغنية من YouTube",mySongs:"أغانيّ",modeYt:"كاملة YouTube",modeRadio:"راديو بالمذيع",
 openSpotify:"تشغيل كامل في Spotify",driveBtn:"وضع القيادة",driveHint:"كأنك راكب في اللعبة وواحد سايق وانت تسمع",
@@ -1514,7 +1772,7 @@ addHint:"روابط مقبولة: YouTube فيديو / Shorts / Music / قائم
 addPlay:"أضف وشغّل",addNext:"أضفها تشتغل بعد اللي شغالة",
 footer:"صفحة معجب لتجميع محطات راديو GTA VI، مش تابعة لـ Rockstar ولا Spotify ولا YouTube. بوسترات اللعبة © Rockstar Games من صفحة التحميل الرسمية، وشعارات المحطات الرسمية © Rockstar Games، وفيديوهات القيادة من YouTube لأصحابها. قوائم الأغاني متحققة من gta6soundtrack.com، والتشغيل بيحصل داخل مشغّلات YouTube وSpotify الرسمية. أيقونة التطبيق (بنت بوستر الغلاف) © Rockstar Games.",
 hostedBy:"تقديم: ",full:"كاملة",fullSongs:"أغنية كاملة",partialOf:"قائمة جزئية من",
-segments:"جزء",segmentsList:"قائمة الأجزاء",segmentsTitle:"🎙 أجزاء البث",partWord:"الجزء",introPart:"الافتتاحية",nowSegment:"الجزء:",modeTalk:"بث حواري كامل 🎙",talkListSub:"بث كامل زي اللعبة: اضغط أي جزء وهيشتغل من أوله، و⏮ ⏭ بيتنقلوا بين الأجزاء.",noteTalk:"محطة حوارية ببث كامل من اللعبة: ⏮ ⏭ بيتنقلوا بين الأجزاء، وقائمة الأجزاء فيها كل جزء بوقته. ممكن YouTube يعرض إعلانات أحيانًا.",catAdd:"🎵 أغاني إضافية — ليست على محطة",catMission:"🎬 أغاني المهمات والمشاهد",catTrailer:"🎞 أغاني التريلرات",catAlbum:"💿 من الألبوم والموسيقى التصويرية",fullListSpotify:"القائمة الكاملة على Spotify",noStationFound:"مفيش محطة بالاسم ده — امسح البحث.",
+segments:"جزء",segmentsList:"قائمة الأجزاء",segmentsTitle:"🎙 أجزاء البث",partWord:"الجزء",introPart:"الافتتاحية",nowSegment:"الجزء:",modeTalk:"بث حواري كامل 🎙",talkListSub:"بث كامل زي اللعبة: اضغط أي جزء وهيشتغل من أوله، و⏮ ⏭ بيتنقلوا بين الأجزاء.",noteTalk:"محطة حوارية ببث كامل من اللعبة: ⏮ ⏭ بيتنقلوا بين الأجزاء، وقائمة الأجزاء فيها كل جزء بوقته. ومع 🔁 التكرار شغال البث بيعيد من الأول لوحده لما يخلص. ممكن YouTube يعرض إعلانات أحيانًا.",catAdd:"🎵 أغاني إضافية — ليست على محطة",catMission:"🎬 أغاني المهمات والمشاهد",catTrailer:"🎞 أغاني التريلرات",catAlbum:"💿 من الألبوم والموسيقى التصويرية",fullListSpotify:"القائمة الكاملة على Spotify",noStationFound:"مفيش محطة بالاسم ده — امسح البحث.",
 tapSongPlay:"اضغط أي أغنية تشتغل على طول.",noSongFound:"مفيش أغنية بالاسم ده.",
 noSongFoundClear:"مفيش أغنية بالاسم ده — امسح البحث.",noMineYet:"لسه مفيش أغاني مضافة. اضغط «＋ أضف أغنية».",
 radioListSub:"راديو بالمذيع: اضغط أي أغنية وهتشتغل من أولها.",notOnYt:"مش على YouTube",
@@ -1531,9 +1789,9 @@ addedQueued:"اتضافت — وهتشتغل بعد الأغنية الحالي�
 shuffleOn:"العشوائي شغال 🔀 — الأغنية الجاية هتكون عشوائية.",shuffleOff:"العشوائي اتقفل، الأغاني هتمشي بالترتيب.",
 ytLoading:"مشغّل YouTube لسه بيتحمّل… جرّب تاني بعد ثانية.",nowQueued:"دلوقتي اللي طلبتها: ",
 songUnavailable:"الأغنية دي مش متاحة للتشغيل هنا — جرّب اللي بعدها ⏭.",songSkipped:"الأغنية دي ما اشتغلتش هنا، عدّيناها للي بعدها ⏭.",notOnYtToastGame:"النسخة دي مش موجودة لوحدها على YouTube.",
-noteSpotify:"وضع Spotify جوه التطبيق: غيّر الأغنية من أزرار المشغّل نفسه، وممكن تسمع مقاطع قصيرة لو مش Premium. للكامل اضغط «تشغيل كامل في Spotify» فوق، أو ارجع لوضع YouTube.",
+noteSpotify:"وضع Spotify جوه التطبيق: ⏮ ⏭ بيغيّروا الأغنية، ومع 🔁 التكرار شغال القائمة بتعيد من الأول لوحدها لما تخلص وأغانيّ بتكمل للي بعدها. ممكن تسمع مقاطع قصيرة لو مش Premium؛ للكامل اضغط «تشغيل كامل في Spotify» فوق، أو ارجع لوضع YouTube.",
 noteRadio:"وضع الراديو بالمذيع: المحطة كاملة زي اللعبة بالتقديم والإعلانات، و⏮ ⏭ بيتنقلوا بين الأغاني. ممكن YouTube يعرض إعلانات أحيانًا.",
-noteYt:"كل أغنية لوحدها وكاملة من YouTube: ⏭ اللي بعدها فعلًا و⏮ اللي قبلها، وقائمة الأغاني فيها كل أغنية باسمها. ممكن YouTube يعرض إعلانات أحيانًا.",
+noteYt:"كل أغنية لوحدها وكاملة من YouTube: ⏭ اللي بعدها فعلًا و⏮ اللي قبلها، وقائمة الأغاني فيها كل أغنية باسمها. ومع 🔁 التكرار شغال القائمة بتعيد من الأول لوحدها لما تخلص. ممكن YouTube يعرض إعلانات أحيانًا.",
 noYtStation:"المحطة دي مفيش لها أغاني كاملة على YouTube، فهي على Spotify.",
 spotifyNext:"في وضع Spotify غيّر الأغنية من زر التالي جوه مشغّل Spotify، أو ارجع لوضع YouTube الكامل.",
 spotifyPrev:"في وضع Spotify غيّر الأغنية من زر السابق جوه مشغّل Spotify، أو ارجع لوضع YouTube الكامل.",
@@ -1577,7 +1835,7 @@ catCover:"Cover",catPanel:"Cover panel",catJL:"Jason & Lucia",catChars:"Characte
 nowSong:"Song:",coverHint:"Tap to play — full songs",coverHintTalk:"Tap to play — full talk broadcast 🎙",coverHintGame:"Tap to play — songs from the game 🎮",coverHintPartial:"Tap to play — partial list, count above",coverHintMine:"Tap to play — My Songs 🎧",pressPlayHint:"Press play, then change the song with ⏮ ⏭ however you like",
 songControls:"🎵 Song — change it however you like",prevSong:"Previous",nextSong:"Next song",
 prevSongAria:"Previous song",nextSongAria:"Next song",playPauseAria:"Play or pause",
-shuffle:"Shuffle",songList:"Song list",stationControls:"📻 Station — like in the game",
+shuffle:"Shuffle",repeat:"Repeat",onWord:"on",offWord:"off",repeatAria:"Repeat the queue from the start when it ends",repeatOnToast:"🔁 Repeat on — the queue restarts from the beginning by itself when it ends.",repeatOffToast:"🔁 Repeat off — playback stops when the queue ends.",songList:"Song list",stationControls:"📻 Station — like in the game",
 prevStation:"Previous station",nextStation:"Next station",stations:"Stations",
 addSong:"➕ Add a song from YouTube",mySongs:"My Songs",modeYt:"Full on YouTube",modeRadio:"Radio with host",
 openSpotify:"Play in full on Spotify",driveBtn:"Driving Mode",driveHint:"Like riding in the game while someone drives and you listen",
@@ -1594,7 +1852,7 @@ addHint:"Accepted links: YouTube video / Shorts / Music / playlist (imports its 
 addPlay:"Add & play",addNext:"Add to play after current",
 footer:"A fan page collecting GTA VI radio stations — not affiliated with Rockstar, Spotify or YouTube. Game posters © Rockstar Games from the official downloads page; station logos and the app icon (Cover Girl) © Rockstar Games, and driving videos belong to their YouTube creators. Song lists verified via gta6soundtrack.com; playback happens inside the official YouTube and Spotify players.",
 hostedBy:"Hosted by: ",full:"Full",fullSongs:"full songs",partialOf:"partial list of",
-segments:"segments",segmentsList:"Segments",segmentsTitle:"🎙 Broadcast segments",partWord:"Part",introPart:"Intro",nowSegment:"Segment:",modeTalk:"Full talk broadcast 🎙",talkListSub:"Full broadcast like in the game: tap any segment to play it from its start; ⏮ ⏭ move between segments.",noteTalk:"Talk station with the full in-game broadcast: ⏮ ⏭ move between segments, and the segment list shows every part with its timestamp. YouTube may show ads sometimes.",catAdd:"🎵 Additional songs — no station",catMission:"🎬 Mission & cutscene songs",catTrailer:"🎞 Trailer songs",catAlbum:"💿 From the album & score",fullListSpotify:"Full tracklist on Spotify",noStationFound:"No station with that name — clear the search.",
+segments:"segments",segmentsList:"Segments",segmentsTitle:"🎙 Broadcast segments",partWord:"Part",introPart:"Intro",nowSegment:"Segment:",modeTalk:"Full talk broadcast 🎙",talkListSub:"Full broadcast like in the game: tap any segment to play it from its start; ⏮ ⏭ move between segments.",noteTalk:"Talk station with the full in-game broadcast: ⏮ ⏭ move between segments, and the segment list shows every part with its timestamp. With 🔁 Repeat on, the broadcast restarts from the beginning by itself when it ends. YouTube may show ads sometimes.",catAdd:"🎵 Additional songs — no station",catMission:"🎬 Mission & cutscene songs",catTrailer:"🎞 Trailer songs",catAlbum:"💿 From the album & score",fullListSpotify:"Full tracklist on Spotify",noStationFound:"No station with that name — clear the search.",
 tapSongPlay:"Tap any song to play it right away.",noSongFound:"No song with that name.",
 noSongFoundClear:"No song with that name — clear the search.",noMineYet:"No songs added yet. Tap “＋ Add a song”.",
 radioListSub:"Radio with host: tap any song and it plays from its start.",notOnYt:"Not on YouTube",
@@ -1611,9 +1869,9 @@ addedQueued:"Added — it will play after the current song: ",addedPlaying:"Adde
 shuffleOn:"Shuffle on 🔀 — the next song will be random.",shuffleOff:"Shuffle off — songs play in order.",
 ytLoading:"The YouTube player is still loading… try again in a second.",nowQueued:"Now playing your pick: ",
 songUnavailable:"This song cannot play here — try the next one ⏭.",songSkipped:"That song could not play here, skipped to the next ⏭.",notOnYtToastGame:"This version is not on YouTube on its own.",
-noteSpotify:"Spotify inside the app: change songs with the player's own buttons; you may hear short previews without Premium. For full songs tap “Play in full on Spotify” above, or go back to YouTube mode.",
+noteSpotify:"Spotify inside the app: ⏮ ⏭ change the song, and with 🔁 Repeat on the queue restarts from the beginning by itself when it ends and My Songs moves to the next song. You may hear short previews without Premium; for full songs tap “Play in full on Spotify” above, or go back to YouTube mode.",
 noteRadio:"Radio-with-host mode: the full station like in the game, with hosting and ads; ⏮ ⏭ move between songs. YouTube may show ads sometimes.",
-noteYt:"Every song separate and in full from YouTube: ⏭ is really the next song and ⏮ the previous one, and the song list shows every song by name. YouTube may show ads sometimes.",
+noteYt:"Every song separate and in full from YouTube: ⏭ is really the next song and ⏮ the previous one, and the song list shows every song by name. With 🔁 Repeat on, the queue restarts from the beginning by itself when it ends. YouTube may show ads sometimes.",
 noYtStation:"This station has no full songs on YouTube, so it is on Spotify.",
 spotifyNext:"In Spotify mode, change the song with the next button inside the Spotify player, or go back to full YouTube mode.",
 spotifyPrev:"In Spotify mode, change the song with the previous button inside the Spotify player, or go back to full YouTube mode.",
@@ -1663,7 +1921,7 @@ function applyLang(l){
   setText("postersOfficialLink","officialDownload");setText("resetBgBtn","resetBg");
   setText("nowSongLabel","nowSong");setText("coverHint","coverHint");
   setText("songControlsLabel","songControls");setText("prevSongLabel","prevSong");
-  setText("nextSongLabel","nextSong");setText("shuffleLabel","shuffle");
+  setText("nextSongLabel","nextSong");setText("shuffleLabel","shuffle");syncRepeatBtn();
   setText("songListLabel","songList");setText("stationControlsLabel","stationControls");
   setText("prevStationLabel","prevStation");setText("nextStationLabel","nextStation");
   setText("stationsLabel","stations");setText("addLabel","addSong");setText("mineLabel","mySongs");
@@ -2007,10 +2265,13 @@ $("songListBtn").addEventListener("click",function(){$("songSearch").value="";re
 $("addBtn").addEventListener("click",function(){renderMine();openOverlay("addOverlay")});
 $("mineBtn").addEventListener("click",function(){renderMine();openOverlay("addOverlay")});
 $("shuffleBtn").addEventListener("click",function(){
-  shuffle=!shuffle;this.setAttribute("aria-pressed",shuffle?"true":"false");
+  shuffle=!shuffle;mineShufflePlayed={};this.setAttribute("aria-pressed",shuffle?"true":"false");
   if(playerReady&&!playingMine&&mode==="yt")try{player.setShuffle(shuffle)}catch(e){}
+  applyLoopSetting();
   toast(shuffle?t("shuffleOn"):t("shuffleOff"));
 });
+$("repeatBtn").addEventListener("click",toggleRepeat);
+$("driveRepeatBtn").addEventListener("click",toggleRepeat);
 $("modeYt").addEventListener("click",function(){setMode("yt")});
 $("modeRadio").addEventListener("click",function(){setMode("radio")});
 $("modeSpotify").addEventListener("click",function(){setMode("spotify")});
